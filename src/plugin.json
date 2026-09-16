@@ -1,0 +1,41 @@
+{
+  "$schema": "https://raw.githubusercontent.com/grafana/grafana/main/docs/sources/developers/plugins/plugin.schema.json",
+  "type": "app",
+  "name": "Vigilante",
+  "id": "sergioferreira-vigilante-app",
+  "backend": true,
+  "executable": "gpx_backend",
+  "info": {
+    "author": {
+      "name": "Sérgio Ferreira"
+    },
+    "keywords": ["siem", "cybersecurity", "incident"],
+    "logos": {
+      "small": "img/logo.svg",
+      "large": "img/logo.svg"
+    },
+    "screenshots": [],
+    "version": "%VERSION%",
+    "updated": "%TODAY%"
+  },
+  "includes": [
+    {
+      "type": "page",
+      "name": "Main",
+      "path": "/a/%PLUGIN_ID%/main",
+      "addToNav": true,
+      "defaultNav": true
+    },
+    {
+      "type": "page",
+      "name": "Incidents",
+      "path": "/a/%PLUGIN_ID%/incidents",
+      "addToNav": true,
+      "defaultNav": false
+    }
+  ],
+  "dependencies": {
+    "grafanaDependency": ">=12.3.0",
+    "plugins": []
+  }
+}

@@ -1,0 +1,116 @@
+mod db {
+    pub mod database;
+    pub mod models;
+    pub mod schema;
+}
+mod handlers;
+
+use axum::{
+    body::{to_bytes, Body},
+    http::Response,
+    routing::post,
+    Router,
+};
+use bytes::Bytes;
+use grafana_plugin_sdk::{backend, prelude::*};
+use tower::Service;
+use tracing::info;
+
+use crate::{db::database::Database, handlers::receive_alert};
+
+#[derive(Clone, GrafanaPlugin)]
+#[grafana_plugin(plugin_type = "app")]
+struct Plugin {
+    router: Router,
+}
+
+#[derive(Clone)]
+struct AppState {
+    database: Database,
+}
+
+#[derive(Debug)]
+struct ResourceError(anyhow::Error);
+
+impl std::fmt::Display for ResourceError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.0.fmt(f)
+    }
+}
+
+impl std::error::Error for ResourceError {}
+
+impl From<anyhow::Error> for ResourceError {
+    fn from(error: anyhow::Error) -> Self {
+        Self(error)
+    }
+}
+
+impl backend::ErrIntoHttpResponse for ResourceError {
+    fn into_http_response(self) -> Result<Response<Bytes>, Box<dyn std::error::Error>> {
+        Ok(Response::builder()
+            .status(http::StatusCode::INTERNAL_SERVER_ERROR)
+            .header(http::header::CONTENT_TYPE, "text/plain")
+            .body(Bytes::from(self.to_string()))?)
+    }
+}
+
+#[backend::async_trait]
+impl backend::ResourceService for Plugin {
+    type Error = ResourceError;
+    type InitialResponse = Response<Bytes>;
+    type Stream = backend::BoxResourceStream<Self::Error>;
+
+    async fn call_resource(
+        &self,
+        r: backend::CallResourceRequest<Self>,
+    ) -> Result<(Self::InitialResponse, Self::Stream), Self::Error> {
+        let mut router = self.router.clone();
+
+        let request = r.request.map(Body::from);
+
+        let response = router.call(request).await.map_err(anyhow::Error::from)?;
+
+        let (parts, body) = response.into_parts();
+
+        let body = to_bytes(body, usize::MAX)
+            .await
+            .map_err(anyhow::Error::from)?;
+
+        Ok((
+            Response::from_parts(parts, body),
+            Box::pin(futures::stream::empty()) as Self::Stream,
+        ))
+    }
+}
+
+#[grafana_plugin_sdk::main(
+    services(resource),
+    init_subscriber = true,
+    shutdown_handler = "0.0.0.0:10002"
+)]
+async fn plugin() -> Plugin {
+    dotenvy::dotenv().ok();
+
+    for (key, value) in std::env::vars() {
+        info!("{key}: {value}");
+    }
+
+    let database_url = std::env::var("DATABASE_URL")?;
+
+    let database = Database::new(&database_url).expect("failed to create database");
+
+    info!("Running migrations...");
+    database
+        .run_migrations()
+        .expect("failed to run database migrations");
+    info!("Migrations ran successfully");
+
+    let app_state = AppState { database };
+
+    let router: Router<()> = Router::new()
+        .route("/alert", post(receive_alert))
+        .with_state(app_state);
+
+    Plugin { router }
+}
