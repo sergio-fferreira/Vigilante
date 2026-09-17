@@ -1,0 +1,65 @@
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: 1m
+    folder: Vigilante
+    interval: 1m
+    rules:
+      - uid: cfyjr52232b5se
+        title: Brute Force by IP
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P814D78962B0F8AC2
+            model:
+              csvContent: |-
+                timestamp,user,ip,success
+                2026-10-23 10:30:01,admin,192.168.1.105,false
+                2026-10-23 10:30:05,admin,192.168.1.105,false
+                2026-10-23 10:30:12,admin,192.168.1.105,false
+                2026-10-23 10:30:18,root,192.168.1.105,false
+                2026-10-23 10:30:25,root,192.168.1.106,false
+                2026-10-23 10:30:31,admin,192.168.1.106,false
+                2026-10-23 10:30:39,admin,192.168.1.106,false
+                2026-10-23 10:30:42,jdoe,10.0.0.12,true
+                2026-10-23 10:30:50,asmith,10.0.0.45,true
+                2026-10-23 10:30:58,mwilson,10.0.0.88,true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: A
+              scenarioId: csv_content
+              seriesCount: 1
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                      - 0
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params: []
+                  reducer:
+                    params: []
+                    type: avg
+                  type: query
+              datasource:
+                name: Expression
+                type: __expr__
+                uid: __expr__
+              expression: "SELECT \n    ip, \n    COUNT(*) AS total_attempts\nFROM A\nGROUP BY ip\nHAVING total_attempts >= 3;"
+              format: alerting
+              hide: false
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: B
+              type: sql
+        isPaused: false
+        notification_settings:
+          receiver: Vigilante

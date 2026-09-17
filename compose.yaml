@@ -10,7 +10,7 @@ services:
       NODE_ENV: development
       GF_LOG_LEVEL: error
       GF_LOG_FILTERS: plugin.sergioferreira-vigilante-app:debug
-      RUST_LOG: grafana_plugin_sdk=debug,info
+      RUST_LOG: info
     depends_on:
       - db
 

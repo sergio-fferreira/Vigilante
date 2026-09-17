@@ -1,22 +1,27 @@
+use anyhow::Context;
 use axum::{
+    Json,
     extract::State,
     http::StatusCode,
     response::{IntoResponse, Response},
-    Json,
 };
-use serde_json::Value;
 use tracing::info;
 
-use crate::AppState;
+use crate::{AppState, models::GrafanaNotification};
 
 pub async fn receive_alert(
     State(state): State<AppState>,
-    Json(body): Json<Value>,
-) -> Result<String, AppError> {
-    let response = serde_json::to_string_pretty(&body)?;
-    info!(response);
+    Json(body): Json<GrafanaNotification>,
+) -> Result<StatusCode, AppError> {
+    for alert in body.alerts {
+        let title = alert
+            .labels
+            .get("alertname")
+            .context("Alert name not present")?;
+        info!("Received alert \"{}\"", title);
+    }
 
-    Ok(response)
+    Ok(StatusCode::OK)
 }
 
 // Error handling

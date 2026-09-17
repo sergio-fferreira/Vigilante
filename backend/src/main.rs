@@ -4,12 +4,13 @@ mod db {
     pub mod schema;
 }
 mod handlers;
+mod models;
 
 use axum::{
-    body::{to_bytes, Body},
+    Router,
+    body::{Body, to_bytes},
     http::Response,
     routing::post,
-    Router,
 };
 use bytes::Bytes;
 use grafana_plugin_sdk::{backend, prelude::*};

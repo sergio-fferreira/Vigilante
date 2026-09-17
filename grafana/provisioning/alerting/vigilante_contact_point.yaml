@@ -1,0 +1,11 @@
+apiVersion: 1
+contactPoints:
+  - orgId: 1
+    name: Vigilante
+    receivers:
+      - uid: dfyjqzog3w0zke
+        type: webhook
+        settings:
+          httpMethod: POST
+          url: http://localhost:3000/api/plugins/sergioferreira-vigilante-app/resources/alert
+        disableResolveMessage: true
