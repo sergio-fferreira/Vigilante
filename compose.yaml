@@ -25,5 +25,13 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql
 
+  webhook-tester:
+    image: ghcr.io/tarampampam/webhook-tester:2.3.0
+    ports:
+      - 8080:8080
+    environment:
+      - AUTO_CREATE_SESSIONS=true
+      - LOG_LEVEL=fatal
+
 volumes:
   postgres_data:

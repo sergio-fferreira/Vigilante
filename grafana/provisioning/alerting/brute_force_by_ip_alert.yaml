@@ -1,4 +1,5 @@
 apiVersion: 1
+
 groups:
   - orgId: 1
     name: 1m
@@ -60,6 +61,18 @@ groups:
               maxDataPoints: 43200
               refId: B
               type: sql
+        noDataState: OK
+        execErrState: Error
+        annotations:
+          vigilante_config: |-
+            {
+              "entities": [
+                {
+                  "field": "ip",
+                  "type": "IP"
+                }
+              ]
+            }
         isPaused: false
         notification_settings:
           receiver: Vigilante

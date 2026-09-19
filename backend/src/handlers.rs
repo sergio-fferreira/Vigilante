@@ -18,7 +18,10 @@ pub async fn receive_alert(
             .labels
             .get("alertname")
             .context("Alert name not present")?;
+        let vigilante_config = alert.annotations.vigilante_config;
+
         info!("Received alert \"{}\"", title);
+        info!("Received configuration \"{:?}\"", vigilante_config);
     }
 
     Ok(StatusCode::OK)
