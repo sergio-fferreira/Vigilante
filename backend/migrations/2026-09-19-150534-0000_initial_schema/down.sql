@@ -1,0 +1,9 @@
+DROP TABLE IF EXISTS alerts_entities;
+DROP TABLE IF EXISTS incidents_entities;
+DROP TABLE IF EXISTS alerts;
+DROP TABLE IF EXISTS entities;
+DROP TABLE IF EXISTS incidents;
+
+DROP TYPE IF EXISTS entity_type;
+DROP TYPE IF EXISTS status;
+DROP TYPE IF EXISTS severity;
