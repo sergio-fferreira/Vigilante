@@ -55,16 +55,6 @@ CREATE TABLE entities (
         UNIQUE (name, type)
 );
 
-CREATE TABLE incidents_entities (
-    incident_id integer NOT NULL
-        REFERENCES incidents(id),
-
-    entity_id integer NOT NULL
-        REFERENCES entities(id),
-
-    PRIMARY KEY (incident_id, entity_id)
-);
-
 CREATE TABLE alerts_entities (
     alert_id integer NOT NULL
         REFERENCES alerts(id),

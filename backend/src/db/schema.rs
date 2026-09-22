@@ -62,23 +62,8 @@ diesel::table! {
     }
 }
 
-diesel::table! {
-    incidents_entities (incident_id, entity_id) {
-        incident_id -> Int4,
-        entity_id -> Int4,
-    }
-}
-
 diesel::joinable!(alerts -> incidents (incident_id));
 diesel::joinable!(alerts_entities -> alerts (alert_id));
 diesel::joinable!(alerts_entities -> entities (entity_id));
-diesel::joinable!(incidents_entities -> entities (entity_id));
-diesel::joinable!(incidents_entities -> incidents (incident_id));
 
-diesel::allow_tables_to_appear_in_same_query!(
-    alerts,
-    alerts_entities,
-    entities,
-    incidents,
-    incidents_entities,
-);
+diesel::allow_tables_to_appear_in_same_query!(alerts, alerts_entities, entities, incidents,);

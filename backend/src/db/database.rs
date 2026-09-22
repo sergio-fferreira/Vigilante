@@ -1,13 +1,14 @@
 use diesel::{
-    RunQueryDsl, SelectableHelper,
+    RunQueryDsl,
     pg::PgConnection,
     r2d2::{ConnectionManager, Pool, PooledConnection},
 };
 use diesel_migrations::{
     EmbeddedMigrations, HarnessWithOutput, MigrationHarness, embed_migrations,
 };
+use tracing::info;
 
-use crate::db::models::{Incident, NewIncident};
+use crate::db::models::{alert::NewAlert, incident::NewIncident};
 
 type DbPool = Pool<ConnectionManager<PgConnection>>;
 type DbConnection = PooledConnection<ConnectionManager<PgConnection>>;
@@ -42,16 +43,33 @@ impl Database {
         Ok(())
     }
 
-    pub fn create_incident(&self, new_incident: NewIncident) -> Result<(), anyhow::Error> {
+    pub fn create_incident(&self, new_incident: NewIncident) -> Result<i32, anyhow::Error> {
         use crate::db::schema::incidents;
 
         let mut conn = self.get_connection()?;
 
-        let incident = diesel::insert_into(incidents::table)
+        let incident_id: i32 = diesel::insert_into(incidents::table)
             .values(new_incident)
-            .returning(Incident::as_returning())
+            .returning(incidents::id)
             .get_result(&mut conn)?;
 
-        Ok(())
+        info!("Created incident with ID #{}", incident_id);
+
+        Ok(incident_id)
+    }
+
+    pub fn create_alert(&self, new_alert: NewAlert) -> Result<i32, anyhow::Error> {
+        use crate::db::schema::alerts;
+
+        let mut conn = self.get_connection()?;
+
+        let incident_id: i32 = diesel::insert_into(alerts::table)
+            .values(new_alert)
+            .returning(alerts::id)
+            .get_result(&mut conn)?;
+
+        info!("Created alert with ID #{}", incident_id);
+
+        Ok(incident_id)
     }
 }

@@ -1,22 +1,6 @@
 use diesel::prelude::*;
 
-#[derive(Debug, diesel_derive_enum::DbEnum)]
-#[db_enum(existing_type_path = "crate::db::schema::sql_types::Severity")]
-pub enum Severity {
-    Informational,
-    Low,
-    Medium,
-    High,
-}
-
-#[derive(Debug, diesel_derive_enum::DbEnum)]
-#[db_enum(existing_type_path = "crate::db::schema::sql_types::Status")]
-pub enum Status {
-    New,
-    Investigating,
-    ClosedFalsePositive,
-    ClosedTruePositive,
-}
+use crate::db::models::common::{Severity, Status};
 
 #[derive(Queryable, Selectable)]
 #[diesel(table_name = crate::db::schema::incidents)]
@@ -42,9 +26,7 @@ pub struct Incident {
 #[derive(Insertable)]
 #[diesel(table_name = crate::db::schema::incidents)]
 #[diesel(check_for_backend(diesel::pg::Pg))]
-pub struct NewIncident {
-    pub title: String,
+pub struct NewIncident<'a> {
+    pub title: &'a str,
     pub severity: Severity,
-    pub status: Status,
-    pub notes: Option<String>,
 }

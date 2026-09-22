@@ -1,5 +1,4 @@
 DROP TABLE IF EXISTS alerts_entities;
-DROP TABLE IF EXISTS incidents_entities;
 DROP TABLE IF EXISTS alerts;
 DROP TABLE IF EXISTS entities;
 DROP TABLE IF EXISTS incidents;

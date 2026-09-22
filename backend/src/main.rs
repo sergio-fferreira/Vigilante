@@ -1,6 +1,10 @@
 mod db {
     pub mod database;
-    pub mod models;
+    pub mod models {
+        pub mod alert;
+        pub mod common;
+        pub mod incident;
+    }
     pub mod schema;
 }
 mod handlers;

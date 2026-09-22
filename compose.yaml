@@ -4,12 +4,12 @@ services:
     profiles: [all]
     ports:
       - 3000:3000
+    env_file: .env
     environment:
       DATABASE_URL: postgres://postgres:mysecretpassword@db/vigilante
       NODE_ENV: development
       GF_LOG_LEVEL: error
       GF_LOG_FILTERS: plugin.sergioferreira-vigilante-app:debug
-      RUST_LOG: info
     depends_on:
       db:
         condition: service_healthy

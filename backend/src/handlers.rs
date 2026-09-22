@@ -5,23 +5,43 @@ use axum::{
     http::StatusCode,
     response::{IntoResponse, Response},
 };
-use tracing::info;
 
-use crate::{AppState, models::GrafanaNotification};
+use crate::{
+    AppState,
+    db::models::{alert::NewAlert, common::Severity, incident::NewIncident},
+    models::GrafanaNotification,
+};
 
 pub async fn receive_alert(
     State(state): State<AppState>,
     Json(body): Json<GrafanaNotification>,
 ) -> Result<StatusCode, AppError> {
+    let incident_title = body
+        .common_labels
+        .get("alertname")
+        .context("Incident title not present")?;
+
+    let new_incident = NewIncident {
+        title: incident_title,
+        severity: Severity::High,
+    };
+
+    let incident_id = state.database.create_incident(new_incident)?;
+
     for alert in body.alerts {
-        let title = alert
+        let alert_title = alert
             .labels
             .get("alertname")
             .context("Alert name not present")?;
-        let vigilante_config = alert.annotations.vigilante_config;
 
-        info!("Received alert \"{}\"", title);
-        info!("Received configuration \"{:?}\"", vigilante_config);
+        let new_alert = NewAlert {
+            incident_id,
+            timestamp: alert.starts_at,
+            title: alert_title,
+            severity: Severity::High,
+        };
+
+        state.database.create_alert(new_alert)?;
     }
 
     Ok(StatusCode::OK)

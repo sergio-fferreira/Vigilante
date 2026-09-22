@@ -1,3 +1,4 @@
+use jiff::Timestamp;
 use serde::Deserialize;
 use serde_with::json::JsonString;
 use serde_with::serde_as;
@@ -15,6 +16,7 @@ pub struct GrafanaNotification {
 pub struct Alert {
     pub labels: HashMap<String, String>,
     pub annotations: Annotations,
+    pub starts_at: Timestamp,
 }
 
 #[serde_as]
