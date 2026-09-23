@@ -8,7 +8,9 @@ use diesel_migrations::{
 };
 use tracing::info;
 
-use crate::db::models::{alert::NewAlert, incident::NewIncident};
+use crate::db::models::{
+    alert::NewAlert, alert_entity::NewAlertEntity, entity::NewEntity, incident::NewIncident,
+};
 
 type DbPool = Pool<ConnectionManager<PgConnection>>;
 type DbConnection = PooledConnection<ConnectionManager<PgConnection>>;
@@ -29,7 +31,7 @@ impl Database {
         Ok(Self { pool })
     }
 
-    fn get_connection(&self) -> Result<DbConnection, anyhow::Error> {
+    pub fn get_connection(&self) -> Result<DbConnection, anyhow::Error> {
         Ok(self.pool.get()?)
     }
 
@@ -42,34 +44,62 @@ impl Database {
 
         Ok(())
     }
+}
 
-    pub fn create_incident(&self, new_incident: NewIncident) -> Result<i32, anyhow::Error> {
-        use crate::db::schema::incidents;
+pub fn create_incident(
+    conn: &mut DbConnection,
+    new_incident: NewIncident,
+) -> Result<i32, anyhow::Error> {
+    use crate::db::schema::incidents;
 
-        let mut conn = self.get_connection()?;
+    let incident_id: i32 = diesel::insert_into(incidents::table)
+        .values(new_incident)
+        .returning(incidents::id)
+        .get_result(conn)?;
 
-        let incident_id: i32 = diesel::insert_into(incidents::table)
-            .values(new_incident)
-            .returning(incidents::id)
-            .get_result(&mut conn)?;
+    info!("Created incident with ID #{}", incident_id);
 
-        info!("Created incident with ID #{}", incident_id);
+    Ok(incident_id)
+}
 
-        Ok(incident_id)
-    }
+pub fn create_alert(conn: &mut DbConnection, new_alert: NewAlert) -> Result<i32, anyhow::Error> {
+    use crate::db::schema::alerts;
 
-    pub fn create_alert(&self, new_alert: NewAlert) -> Result<i32, anyhow::Error> {
-        use crate::db::schema::alerts;
+    let alert_id: i32 = diesel::insert_into(alerts::table)
+        .values(new_alert)
+        .returning(alerts::id)
+        .get_result(conn)?;
 
-        let mut conn = self.get_connection()?;
+    info!("Created alert with ID #{}", alert_id);
 
-        let incident_id: i32 = diesel::insert_into(alerts::table)
-            .values(new_alert)
-            .returning(alerts::id)
-            .get_result(&mut conn)?;
+    Ok(alert_id)
+}
 
-        info!("Created alert with ID #{}", incident_id);
+pub fn create_entity(conn: &mut DbConnection, new_entity: NewEntity) -> Result<i32, anyhow::Error> {
+    use crate::db::schema::entities;
 
-        Ok(incident_id)
-    }
+    let entity_id: i32 = diesel::insert_into(entities::table)
+        .values(new_entity)
+        .returning(entities::id)
+        .get_result(conn)?;
+
+    info!("Created entity with ID #{}", entity_id);
+
+    Ok(entity_id)
+}
+
+pub fn create_alert_entity(
+    conn: &mut DbConnection,
+    new_alert_entity: NewAlertEntity,
+) -> Result<(i32, i32), anyhow::Error> {
+    use crate::db::schema::alerts_entities;
+
+    let alert_entity_ids: (i32, i32) = diesel::insert_into(alerts_entities::table)
+        .values(new_alert_entity)
+        .returning((alerts_entities::alert_id, alerts_entities::entity_id))
+        .get_result(conn)?;
+
+    info!("Created alert_entity with ID #{:?}", alert_entity_ids);
+
+    Ok(alert_entity_ids)
 }

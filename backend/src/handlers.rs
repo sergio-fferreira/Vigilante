@@ -1,3 +1,5 @@
+use std::str::FromStr;
+
 use anyhow::Context;
 use axum::{
     Json,
@@ -5,10 +7,21 @@ use axum::{
     http::StatusCode,
     response::{IntoResponse, Response},
 };
+use diesel::Connection;
+use tracing::warn;
 
 use crate::{
     AppState,
-    db::models::{alert::NewAlert, common::Severity, incident::NewIncident},
+    db::{
+        database,
+        models::{
+            alert::NewAlert,
+            alert_entity::NewAlertEntity,
+            common::Severity,
+            entity::{EntityType, NewEntity},
+            incident::NewIncident,
+        },
+    },
     models::GrafanaNotification,
 };
 
@@ -16,33 +29,56 @@ pub async fn receive_alert(
     State(state): State<AppState>,
     Json(body): Json<GrafanaNotification>,
 ) -> Result<StatusCode, AppError> {
-    let incident_title = body
-        .common_labels
-        .get("alertname")
-        .context("Incident title not present")?;
+    let mut conn = state.database.get_connection()?;
 
-    let new_incident = NewIncident {
-        title: incident_title,
-        severity: Severity::High,
-    };
-
-    let incident_id = state.database.create_incident(new_incident)?;
-
-    for alert in body.alerts {
-        let alert_title = alert
-            .labels
+    conn.transaction::<_, anyhow::Error, _>(|conn| {
+        let incident_title = body
+            .common_labels
             .get("alertname")
-            .context("Alert name not present")?;
+            .context("Incident title not present")?;
 
-        let new_alert = NewAlert {
-            incident_id,
-            timestamp: alert.starts_at,
-            title: alert_title,
+        let new_incident = NewIncident {
+            title: incident_title,
             severity: Severity::High,
         };
 
-        state.database.create_alert(new_alert)?;
-    }
+        let incident_id = database::create_incident(conn, new_incident)?;
+
+        for alert in body.alerts {
+            let alert_title = alert
+                .labels
+                .get("alertname")
+                .context("Alert name not present")?;
+
+            let new_alert = NewAlert {
+                incident_id,
+                timestamp: alert.starts_at,
+                title: alert_title,
+                severity: Severity::High,
+            };
+
+            let alert_id = database::create_alert(conn, new_alert)?;
+
+            for entity in alert.annotations.vigilante_config.entities {
+                let field_value = alert.labels.get(&entity.field).context("context")?;
+                let entity_type = entity.entity_type;
+
+                let new_entity = NewEntity {
+                    name: field_value,
+                    type_: EntityType::from_str(&entity_type)?,
+                };
+                let entity_id = database::create_entity(conn, new_entity)?;
+
+                let new_alert_entity = NewAlertEntity {
+                    alert_id,
+                    entity_id,
+                };
+                database::create_alert_entity(conn, new_alert_entity)?;
+            }
+        }
+
+        Ok(())
+    })?;
 
     Ok(StatusCode::OK)
 }
@@ -53,6 +89,7 @@ pub struct AppError(pub anyhow::Error);
 
 impl IntoResponse for AppError {
     fn into_response(self) -> Response {
+        warn!("Error: {}", self.0);
         (StatusCode::INTERNAL_SERVER_ERROR, format!("{}", self.0)).into_response()
     }
 }

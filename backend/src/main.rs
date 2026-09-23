@@ -2,7 +2,9 @@ mod db {
     pub mod database;
     pub mod models {
         pub mod alert;
+        pub mod alert_entity;
         pub mod common;
+        pub mod entity;
         pub mod incident;
     }
     pub mod schema;
