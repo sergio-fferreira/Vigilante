@@ -7,7 +7,6 @@ use std::collections::HashMap;
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GrafanaNotification {
-    pub common_labels: HashMap<String, String>,
     pub alerts: Vec<Alert>,
 }
 

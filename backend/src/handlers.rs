@@ -1,4 +1,4 @@
-use std::str::FromStr;
+use std::{collections::HashSet, str::FromStr};
 
 use anyhow::Context;
 use axum::{
@@ -13,7 +13,7 @@ use tracing::warn;
 use crate::{
     AppState,
     db::{
-        database,
+        database::{self, get_compatible_incidents_for_entities},
         models::{
             alert::NewAlert,
             alert_entity::NewAlertEntity,
@@ -32,32 +32,14 @@ pub async fn receive_alert(
     let mut conn = state.database.get_connection()?;
 
     conn.transaction::<_, anyhow::Error, _>(|conn| {
-        let incident_title = body
-            .common_labels
-            .get("alertname")
-            .context("Incident title not present")?;
-
-        let new_incident = NewIncident {
-            title: incident_title,
-            severity: Severity::High,
-        };
-
-        let incident_id = database::create_incident(conn, new_incident)?;
-
         for alert in body.alerts {
             let alert_title = alert
                 .labels
                 .get("alertname")
                 .context("Alert name not present")?;
 
-            let new_alert = NewAlert {
-                incident_id,
-                timestamp: alert.starts_at,
-                title: alert_title,
-                severity: Severity::High,
-            };
-
-            let alert_id = database::create_alert(conn, new_alert)?;
+            // Create entities first
+            let mut entities = HashSet::new();
 
             for entity in alert.annotations.vigilante_config.entities {
                 let field_value = alert.labels.get(&entity.field).context("context")?;
@@ -69,6 +51,38 @@ pub async fn receive_alert(
                 };
                 let entity_id = database::create_entity(conn, new_entity)?;
 
+                entities.insert(entity_id);
+            }
+
+            // Check if a compatible incident already exists
+            // If not, create one
+            let possible_compatible_incident_id =
+                get_compatible_incidents_for_entities(conn, &entities)?;
+
+            let incident_id = match possible_compatible_incident_id {
+                Some(id) => id,
+                None => {
+                    let new_incident = NewIncident {
+                        title: alert_title,
+                        severity: Severity::High,
+                    };
+
+                    database::create_incident(conn, new_incident)?
+                }
+            };
+
+            // Create alert associated to the incident
+            let new_alert = NewAlert {
+                incident_id,
+                timestamp: alert.starts_at,
+                title: alert_title,
+                severity: Severity::High,
+            };
+
+            let alert_id = database::create_alert(conn, new_alert)?;
+
+            // Associate entities to the alert
+            for entity_id in entities {
                 let new_alert_entity = NewAlertEntity {
                     alert_id,
                     entity_id,

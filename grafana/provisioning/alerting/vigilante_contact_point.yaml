@@ -11,7 +11,7 @@ contactPoints:
           url: http://localhost:3000/api/plugins/sergioferreira-vigilante-app/resources/alert
         disableResolveMessage: true
 
-      # optionals
+      # optional
       - uid: w8s2k9p4m1n7v3
         type: webhook
         settings:

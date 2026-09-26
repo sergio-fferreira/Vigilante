@@ -1,7 +1,14 @@
+use std::collections::HashSet;
+
+use anyhow::Ok;
+use diesel::dsl::sql;
+use diesel::prelude::*;
+use diesel::sql_types::{Array, Bool, Integer};
 use diesel::{
-    RunQueryDsl,
+    OptionalExtension, RunQueryDsl,
     pg::PgConnection,
     r2d2::{ConnectionManager, Pool, PooledConnection},
+    upsert::on_constraint,
 };
 use diesel_migrations::{
     EmbeddedMigrations, HarnessWithOutput, MigrationHarness, embed_migrations,
@@ -57,7 +64,7 @@ pub fn create_incident(
         .returning(incidents::id)
         .get_result(conn)?;
 
-    info!("Created incident with ID #{}", incident_id);
+    info!("Created incident with ID #{incident_id}");
 
     Ok(incident_id)
 }
@@ -70,7 +77,7 @@ pub fn create_alert(conn: &mut DbConnection, new_alert: NewAlert) -> Result<i32,
         .returning(alerts::id)
         .get_result(conn)?;
 
-    info!("Created alert with ID #{}", alert_id);
+    info!("Created alert with ID #{alert_id}");
 
     Ok(alert_id)
 }
@@ -78,12 +85,30 @@ pub fn create_alert(conn: &mut DbConnection, new_alert: NewAlert) -> Result<i32,
 pub fn create_entity(conn: &mut DbConnection, new_entity: NewEntity) -> Result<i32, anyhow::Error> {
     use crate::db::schema::entities;
 
-    let entity_id: i32 = diesel::insert_into(entities::table)
-        .values(new_entity)
+    let maybe_id = diesel::insert_into(entities::table)
+        .values(&new_entity)
+        .on_conflict(on_constraint("entities_name_type_unique"))
+        .do_nothing()
         .returning(entities::id)
-        .get_result(conn)?;
+        .get_result(conn)
+        .optional()?;
 
-    info!("Created entity with ID #{}", entity_id);
+    let entity_id = match maybe_id {
+        Some(id) => {
+            info!("Created entity with ID #{id}");
+            id
+        }
+        None => {
+            let id = entities::table
+                .filter(entities::name.eq(&new_entity.name))
+                .filter(entities::type_.eq(&new_entity.type_))
+                .select(entities::id)
+                .first(conn)?;
+
+            info!("Retrieved existing entity with ID #{id}");
+            id
+        }
+    };
 
     Ok(entity_id)
 }
@@ -99,7 +124,37 @@ pub fn create_alert_entity(
         .returning((alerts_entities::alert_id, alerts_entities::entity_id))
         .get_result(conn)?;
 
-    info!("Created alert_entity with ID #{:?}", alert_entity_ids);
+    info!("Created alert_entity with ID #{alert_entity_ids:?}");
 
     Ok(alert_entity_ids)
+}
+
+pub fn get_compatible_incidents_for_entities(
+    conn: &mut PgConnection,
+    target_entities: &HashSet<i32>,
+) -> Result<Option<i32>, anyhow::Error> {
+    use crate::db::schema::{alerts, alerts_entities, incidents};
+
+    let mut target_entities: Vec<_> = target_entities.into_iter().collect();
+    target_entities.sort();
+
+    let compatible_incident = incidents::table
+        .select(incidents::id)
+        .inner_join(alerts::table.on(alerts::incident_id.eq(incidents::id)))
+        .inner_join(alerts_entities::table.on(alerts_entities::alert_id.eq(alerts::id)))
+        .group_by(incidents::id)
+        .having(
+            sql::<Bool>(
+                "ARRAY_AGG(DISTINCT alerts_entities.entity_id ORDER BY alerts_entities.entity_id) = ",
+            )
+            .bind::<Array<Integer>, _>(&target_entities),
+        )
+        .order(incidents::updated.desc())
+        .first::<i32>(conn).optional()?;
+
+    info!(
+        "Entities {target_entities:?} are compatible with the incident ID #{compatible_incident:?}"
+    );
+
+    Ok(compatible_incident)
 }
