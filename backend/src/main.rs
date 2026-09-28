@@ -1,3 +1,7 @@
+mod config {
+    pub mod env;
+    pub mod vigilante;
+}
 mod db {
     pub mod database;
     pub mod models {
@@ -10,7 +14,11 @@ mod db {
     pub mod schema;
 }
 mod handlers;
+mod logging;
 mod models;
+mod scheduler;
+
+use std::path::Path;
 
 use axum::{
     Router,
@@ -23,12 +31,16 @@ use grafana_plugin_sdk::{backend, prelude::*};
 use tower::Service;
 use tracing::info;
 
-use crate::{db::database::Database, handlers::receive_alert};
+use crate::{
+    config::env::Env, db::database::Database, handlers::receive_alert, logging::init_logging,
+    scheduler::Scheduler,
+};
 
 #[derive(Clone, GrafanaPlugin)]
 #[grafana_plugin(plugin_type = "app")]
 struct Plugin {
     router: Router,
+    scheduler: Scheduler,
 }
 
 #[derive(Clone)]
@@ -93,25 +105,26 @@ impl backend::ResourceService for Plugin {
 
 #[grafana_plugin_sdk::main(
     services(resource),
-    init_subscriber = true,
+    init_subscriber = false,
     shutdown_handler = "0.0.0.0:10002"
 )]
 async fn plugin() -> Plugin {
     dotenvy::dotenv().ok();
+    let env = envy::from_env::<Env>()?;
 
-    for (key, value) in std::env::vars() {
-        info!("{key}: {value}");
-    }
+    init_logging();
 
-    let database_url = std::env::var("DATABASE_URL")?;
+    let scheduler = Scheduler::new().await?;
 
-    let database = Database::new(&database_url).expect("failed to create database");
+    info!("Reading Vigilante config...");
+    let vigilante_config_folder = Path::new(&env.vigilante_config_folder);
+    scheduler.process_rules(vigilante_config_folder).await?;
 
-    info!("Running migrations...");
+    info!("Connecting to database and running migrations...");
+    let database = Database::new(&env.database_url).expect("failed to create database");
     database
         .run_migrations()
         .expect("failed to run database migrations");
-    info!("Migrations ran successfully");
 
     let app_state = AppState { database };
 
@@ -119,5 +132,5 @@ async fn plugin() -> Plugin {
         .route("/alert", post(receive_alert))
         .with_state(app_state);
 
-    Plugin { router }
+    Plugin { router, scheduler }
 }

@@ -1,0 +1,34 @@
+type: folder
+model: folder
+id: fl_ENbrpdVmws
+createdAt: 2026-09-27T11:16:36.664847798
+updatedAt: 2026-09-27T11:16:36.664849038
+workspaceId: wk_LLDUdCR5D3
+folderId: null
+authentication: {}
+authenticationType: null
+description: ''
+headers: []
+name: Vigilante
+sortPriority: -1790507796664.0
+settingSendCookies:
+  enabled: false
+  value: true
+settingStoreCookies:
+  enabled: false
+  value: true
+settingValidateCertificates:
+  enabled: false
+  value: true
+settingFollowRedirects:
+  enabled: false
+  value: true
+settingRequestTimeout:
+  enabled: false
+  value: 0
+settingRequestMessageSize:
+  enabled: false
+  value: 67108864
+settingHttpVersion:
+  enabled: false
+  value: auto

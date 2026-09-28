@@ -1,0 +1,6 @@
+{
+  "$schema": "../../backend/rule_schema.json",
+
+  "name": "Brute Force by User and IP",
+  "schedule": "0 * * * * *"
+}

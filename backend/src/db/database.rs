@@ -1,4 +1,5 @@
 use std::collections::HashSet;
+use std::io::LineWriter;
 
 use anyhow::Ok;
 use diesel::dsl::sql;
@@ -18,6 +19,7 @@ use tracing::info;
 use crate::db::models::{
     alert::NewAlert, alert_entity::NewAlertEntity, entity::NewEntity, incident::NewIncident,
 };
+use crate::logging::TracingWriter;
 
 type DbPool = Pool<ConnectionManager<PgConnection>>;
 type DbConnection = PooledConnection<ConnectionManager<PgConnection>>;
@@ -45,7 +47,7 @@ impl Database {
     pub fn run_migrations(&self) -> Result<(), anyhow::Error> {
         let mut conn = self.get_connection()?;
 
-        HarnessWithOutput::new(&mut conn, std::io::stdout())
+        HarnessWithOutput::new(&mut conn, LineWriter::new(TracingWriter))
             .run_pending_migrations(MIGRATIONS)
             .map_err(anyhow::Error::from_boxed)?;
 

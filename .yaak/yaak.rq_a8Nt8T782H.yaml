@@ -1,0 +1,147 @@
+type: http_request
+model: http_request
+id: rq_a8Nt8T782H
+createdAt: 2026-09-27T11:19:07.273971299
+updatedAt: 2026-09-27T11:29:06.094053517
+workspaceId: wk_LLDUdCR5D3
+folderId: fl_nD5nQo2yCX
+authentication: {}
+authenticationType: null
+body:
+  text: |-
+    {
+      "queries": [
+        {
+          "scenarioId": "csv_content",
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "P814D78962B0F8AC2"
+          },
+          "csvContent": "timestamp,user,ip,success\n2026-10-23 10:30:01,admin,192.168.1.105,false\n2026-10-23 10:30:05,admin,192.168.1.105,false\n2026-10-23 10:30:12,admin,192.168.1.105,false\n2026-10-23 10:30:18,admin,192.168.1.105,false\n2026-10-23 10:30:25,root,192.168.1.106,false\n2026-10-23 10:30:31,root,192.168.1.106,false\n2026-10-23 10:30:39,root,192.168.1.106,false\n2026-10-23 10:30:42,jdoe,10.0.0.12,true\n2026-10-23 10:30:50,asmith,10.0.0.45,true\n2026-10-23 10:30:58,mwilson,10.0.0.88,true\n",
+          "datasourceId": 1,
+          "intervalMs": 5000,
+          "maxDataPoints": 940
+        }
+      ],
+      "from": "1790504332975",
+      "to": "1790507932975"
+    }
+bodyType: application/json
+description: ''
+headers:
+- enabled: false
+  name: User-Agent
+  value: Mozilla/5.0 (X11; Linux x86_64; rv:156.0) Gecko/20100101 Firefox/156.0
+  id: xp2Y9hXqKC
+- enabled: false
+  name: Accept
+  value: application/json, text/plain, */*
+  id: sh5CqZBjSe
+- enabled: false
+  name: Accept-Language
+  value: pt-PT,en-US;q=0.9,en;q=0.8
+  id: Bubt6KGJPn
+- enabled: false
+  name: Accept-Encoding
+  value: gzip, deflate, br, zstd
+  id: Ug2EAfcdaT
+- enabled: false
+  name: Referer
+  value: http://localhost:3000/explore?schemaVersion=1&panes=%7B%22x15%22:%7B%22datasource%22:%22P814D78962B0F8AC2%22,%22queries%22:%5B%7B%22scenarioId%22:%22csv_content%22,%22refId%22:%22A%22,%22datasource%22:%7B%22type%22:%22grafana-testdata-datasource%22,%22uid%22:%22P814D78962B0F8AC2%22%7D,%22csvContent%22:%22timestamp,user,ip,success%5Cn2026-10-23%2010:30:01,admin,192.168.1.105,false%5Cn2026-10-23%2010:30:05,admin,192.168.1.105,false%5Cn2026-10-23%2010:30:12,admin,192.168.1.105,false%5Cn2026-10-23%2010:30:18,admin,192.168.1.105,false%5Cn2026-10-23%2010:30:25,root,192.168.1.106,false%5Cn2026-10-23%2010:30:31,root,192.168.1.106,false%5Cn2026-10-23%2010:30:39,root,192.168.1.106,false%5Cn2026-10-23%2010:30:42,jdoe,10.0.0.12,true%5Cn2026-10-23%2010:30:50,asmith,10.0.0.45,true%5Cn2026-10-23%2010:30:58,mwilson,10.0.0.88,true%5Cn%22%7D%5D,%22range%22:%7B%22from%22:%22now-1h%22,%22to%22:%22now%22%7D,%22compact%22:false%7D%7D
+  id: RWSfcpGzTf
+- enabled: false
+  name: x-cache-skip
+  value: 'true'
+  id: AF86yeAgep
+- enabled: false
+  name: x-datasource-uid
+  value: P814D78962B0F8AC2
+  id: aNVw26X3RD
+- enabled: false
+  name: x-grafana-device-id
+  value: fae1737f625543418924e974791bc9d5
+  id: 76z5v8GDVK
+- enabled: false
+  name: x-grafana-org-id
+  value: '1'
+  id: HWnFxbDuz4
+- enabled: false
+  name: x-plugin-id
+  value: grafana-testdata-datasource
+  id: puHYagDDJe
+- enabled: false
+  name: Origin
+  value: http://localhost:3000
+  id: 98Y6TjNSEE
+- enabled: false
+  name: Connection
+  value: keep-alive
+  id: iiEaYKg2Nd
+- enabled: false
+  name: Sec-Fetch-Dest
+  value: empty
+  id: 5aU3cvbsVM
+- enabled: false
+  name: Sec-Fetch-Mode
+  value: cors
+  id: mfDAtKh8sX
+- enabled: false
+  name: Sec-Fetch-Site
+  value: same-origin
+  id: ykSRkywcK2
+- enabled: false
+  name: Priority
+  value: u=0
+  id: k5ne28ND0K
+- enabled: false
+  name: Pragma
+  value: no-cache
+  id: TKBggJSTJd
+- enabled: false
+  name: Cache-Control
+  value: no-cache
+  id: BXCW3HxxVQ
+- enabled: true
+  name: Content-Type
+  value: application/json
+  id: r27WyIqmFs
+- enabled: true
+  name: ''
+  value: ''
+  id: FZ6a8Hx08S
+method: POST
+name: ''
+sortPriority: 0.0
+url: http://localhost:3000/api/ds/query
+urlParameters:
+- enabled: false
+  name: ds_type
+  value: grafana-testdata-datasource
+  id: IHFCjc6Z7w
+- enabled: false
+  name: requestId
+  value: explore_x15
+  id: 55yFmiTbYP
+- enabled: true
+  name: ''
+  value: ''
+  id: eAZQfQpen5
+settingSendCookies:
+  enabled: false
+  value: true
+settingStoreCookies:
+  enabled: false
+  value: true
+settingValidateCertificates:
+  enabled: false
+  value: true
+settingFollowRedirects:
+  enabled: false
+  value: true
+settingRequestTimeout:
+  enabled: false
+  value: 0
+settingHttpVersion:
+  enabled: false
+  value: auto
