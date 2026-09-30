@@ -1,0 +1,36 @@
+type: http_request
+model: http_request
+id: rq_w5h5WaX5UC
+createdAt: 2026-09-29T23:12:35.950981973
+updatedAt: 2026-09-29T23:14:08.022423540
+workspaceId: wk_LLDUdCR5D3
+folderId: fl_nD5nQo2yCX
+authentication: {}
+authenticationType: null
+body: {}
+bodyType: null
+description: ''
+headers: []
+method: GET
+name: Datasources
+sortPriority: 0.0
+url: http://localhost:3000/api/datasources
+urlParameters: []
+settingSendCookies:
+  enabled: false
+  value: true
+settingStoreCookies:
+  enabled: false
+  value: true
+settingValidateCertificates:
+  enabled: false
+  value: true
+settingFollowRedirects:
+  enabled: false
+  value: true
+settingRequestTimeout:
+  enabled: false
+  value: 0
+settingHttpVersion:
+  enabled: false
+  value: auto

@@ -35,3 +35,5 @@ COPY --from=backend /app/target/debug/sergioferreira-vigilante-app /var/lib/graf
 
 COPY grafana/provisioning/ /etc/grafana/provisioning/
 COPY grafana/grafana.ini /etc/grafana/grafana.ini
+
+COPY vigilante_config/ /etc/grafana/provisioning/vigilante_config/

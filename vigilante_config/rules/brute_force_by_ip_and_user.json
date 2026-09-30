@@ -2,5 +2,17 @@
   "$schema": "../../backend/rule_schema.json",
 
   "name": "Brute Force by User and IP",
-  "schedule": "0 * * * * *"
+  "schedule": "0 * * * * *",
+
+  "grafana_query": {
+    "from": "now-1h",
+    "to": "now",
+    "queries": [
+      {
+        "datasourceId": 1,
+        "scenarioId": "csv_content",
+        "csvContent": "timestamp,user,ip,success\n2026-10-23 10:30:01,admin,192.168.1.105,false\n2026-10-23 10:30:05,admin,192.168.1.105,false\n2026-10-23 10:30:12,admin,192.168.1.105,false\n2026-10-23 10:30:18,admin,192.168.1.105,false\n2026-10-23 10:30:25,root,192.168.1.106,false\n2026-10-23 10:30:31,root,192.168.1.106,false\n2026-10-23 10:30:39,root,192.168.1.106,false\n2026-10-23 10:30:42,jdoe,10.0.0.12,true\n2026-10-23 10:30:50,asmith,10.0.0.45,true\n2026-10-23 10:30:58,mwilson,10.0.0.88,true\n"
+      }
+    ]
+  }
 }

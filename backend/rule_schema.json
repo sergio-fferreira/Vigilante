@@ -3,6 +3,7 @@
   "title": "RuleConfig",
   "type": "object",
   "properties": {
+    "grafana_query": true,
     "name": {
       "type": "string"
     },
@@ -12,6 +13,7 @@
   },
   "required": [
     "name",
-    "schedule"
+    "schedule",
+    "grafana_query"
   ]
 }

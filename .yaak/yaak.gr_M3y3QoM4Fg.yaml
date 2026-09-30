@@ -2,9 +2,9 @@ type: grpc_request
 model: grpc_request
 id: gr_M3y3QoM4Fg
 createdAt: 2026-09-19T17:54:22.186268541
-updatedAt: 2026-09-26T15:11:58.366719046
+updatedAt: 2026-09-29T23:14:41.668067268
 workspaceId: wk_LLDUdCR5D3
-folderId: null
+folderId: fl_ENbrpdVmws
 authenticationType: null
 authentication: {}
 description: ''
@@ -39,9 +39,9 @@ message: |-
   }
 metadata: []
 method: CallResource
-name: ''
+name: Submit alert
 service: pluginv2.Resource
-sortPriority: -1789840462185.0
+sortPriority: 0.0
 url: localhost:42169
 settingValidateCertificates:
   enabled: false

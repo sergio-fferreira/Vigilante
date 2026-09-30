@@ -1,14 +1,17 @@
 use anyhow::bail;
 use dirwalk::WalkBuilder;
-use std::path::{Path, PathBuf};
+use reqwest::Client;
+use std::path::Path;
+use std::sync::Arc;
 use tokio_cron_scheduler::{Job, JobScheduler};
-use tracing::info;
+use tracing::{info, warn};
 
 use crate::config::vigilante::RuleConfig;
 
 #[derive(Clone)]
 pub struct Scheduler {
     scheduler: JobScheduler,
+    client: Client,
 }
 
 impl Scheduler {
@@ -16,9 +19,9 @@ impl Scheduler {
         let scheduler = JobScheduler::new().await?;
         scheduler.start().await?;
 
-        Ok(Self {
-            scheduler: scheduler,
-        })
+        let client = Client::new();
+
+        Ok(Self { scheduler, client })
     }
 
     pub async fn process_rules(&self, vigilante_config_folder: &Path) -> Result<(), anyhow::Error> {
@@ -30,7 +33,7 @@ impl Scheduler {
 
         let walk_result = WalkBuilder::new(&rule_folder)
             .max_depth(0)
-            .extensions(&["json"])
+            .extensions(["json"])
             .build()?;
 
         for entry in walk_result.entries {
@@ -42,11 +45,40 @@ impl Scheduler {
 
             info!("Rule config \"{}\" successfully parsed", config.name);
 
-            let job = Job::new_async(config.schedule, move |uuid, mut l| {
-                let job_name = config.name.clone();
+            let config = Arc::new(config);
+            let schedule = config.schedule.clone();
+
+            let client = self.client.clone();
+
+            let job = Job::new_async(schedule, move |_, _| {
+                let config = Arc::clone(&config);
+
+                let client = client.clone();
 
                 Box::pin(async move {
-                    info!("Running rule \"{}\"", job_name);
+                    info!("Running rule \"{}\"", config.name);
+
+                    let result: Result<(), anyhow::Error> = async {
+                        let response = client
+                            .post("http://localhost:3000/api/ds/query")
+                            .json(&config.grafana_query)
+                            .send()
+                            .await?
+                            .text()
+                            .await?;
+
+                        info!("{}", response);
+
+                        Ok(())
+                    }
+                    .await;
+
+                    match result {
+                        Ok(_) => {
+                            info!("Job executed successfully")
+                        }
+                        Err(e) => warn!("Scheduled job failed with error: {}", e),
+                    }
                 })
             })?;
 

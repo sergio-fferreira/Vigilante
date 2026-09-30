@@ -137,7 +137,7 @@ pub fn get_compatible_incidents_for_entities(
 ) -> Result<Option<i32>, anyhow::Error> {
     use crate::db::schema::{alerts, alerts_entities, incidents};
 
-    let mut target_entities: Vec<_> = target_entities.into_iter().collect();
+    let mut target_entities: Vec<_> = target_entities.iter().collect();
     target_entities.sort();
 
     let compatible_incident = incidents::table
