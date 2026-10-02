@@ -39,7 +39,7 @@ CREATE TABLE alerts (
     incident_id integer NOT NULL
         REFERENCES incidents(id),
 
-    timestamp timestamptz NOT NULL,
+    timestamp timestamptz NOT NULL DEFAULT now(),
 
     title text NOT NULL,
     severity severity NOT NULL

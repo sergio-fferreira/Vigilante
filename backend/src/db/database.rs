@@ -21,8 +21,8 @@ use crate::db::models::{
 };
 use crate::logging::TracingWriter;
 
-type DbPool = Pool<ConnectionManager<PgConnection>>;
-type DbConnection = PooledConnection<ConnectionManager<PgConnection>>;
+pub type DbPool = Pool<ConnectionManager<PgConnection>>;
+pub type DbConnection = PooledConnection<ConnectionManager<PgConnection>>;
 
 pub const MIGRATIONS: EmbeddedMigrations = embed_migrations!();
 

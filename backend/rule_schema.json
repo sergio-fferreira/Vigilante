@@ -3,6 +3,12 @@
   "title": "RuleConfig",
   "type": "object",
   "properties": {
+    "entities": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Entity"
+      }
+    },
     "grafana_query": true,
     "name": {
       "type": "string"
@@ -14,6 +20,24 @@
   "required": [
     "name",
     "schedule",
-    "grafana_query"
-  ]
+    "grafana_query",
+    "entities"
+  ],
+  "$defs": {
+    "Entity": {
+      "type": "object",
+      "properties": {
+        "field": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "field",
+        "type"
+      ]
+    }
+  }
 }

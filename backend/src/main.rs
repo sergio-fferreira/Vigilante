@@ -17,6 +17,7 @@ mod handlers;
 mod logging;
 mod models;
 mod scheduler;
+mod value_table;
 
 use std::path::Path;
 
@@ -32,8 +33,7 @@ use tower::Service;
 use tracing::info;
 
 use crate::{
-    config::env::Env, db::database::Database, handlers::receive_alert, logging::init_logging,
-    scheduler::Scheduler,
+    config::env::Env, db::database::Database, logging::init_logging, scheduler::Scheduler,
 };
 
 #[derive(Clone, GrafanaPlugin)]
@@ -114,22 +114,20 @@ async fn plugin() -> Plugin {
 
     init_logging();
 
-    let scheduler = Scheduler::new().await?;
+    info!("Connecting to database and running migrations...");
+    let database = Database::new(&env.database_url).expect("failed to create database");
+    database.run_migrations()?;
+
+    let scheduler = Scheduler::new(database.clone()).await?;
 
     info!("Reading Vigilante config...");
     let vigilante_config_folder = Path::new(&env.vigilante_config_folder);
     scheduler.process_rules(vigilante_config_folder).await?;
 
-    info!("Connecting to database and running migrations...");
-    let database = Database::new(&env.database_url).expect("failed to create database");
-    database
-        .run_migrations()
-        .expect("failed to run database migrations");
-
     let app_state = AppState { database };
 
     let router: Router<()> = Router::new()
-        .route("/alert", post(receive_alert))
+        //.route("/alert", post(receive_alert))
         .with_state(app_state);
 
     Plugin { router, scheduler }

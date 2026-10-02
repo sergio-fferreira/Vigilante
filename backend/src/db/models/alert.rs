@@ -22,11 +22,6 @@ pub struct Alert {
 #[diesel(check_for_backend(diesel::pg::Pg))]
 pub struct NewAlert<'a> {
     pub incident_id: i32,
-    #[diesel(
-        serialize_as = jiff_diesel::Timestamp,
-        deserialize_as = jiff_diesel::Timestamp
-    )]
-    pub timestamp: jiff::Timestamp,
     pub title: &'a str,
     pub severity: Severity,
 }
