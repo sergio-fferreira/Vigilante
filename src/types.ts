@@ -1,11 +1,10 @@
-export interface IncidentInfo {
+export interface Incident {
   id: number;
-  severity: Severity;
+  created: string;
+  updated: string;
   title: string;
-}
-
-export enum Severity {
-  Low,
-  Medium,
-  High,
+  severity: string;
+  status: string;
+  alert_count: number;
+  entity_count: number;
 }

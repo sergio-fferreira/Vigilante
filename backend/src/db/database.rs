@@ -2,7 +2,7 @@ use std::collections::HashSet;
 use std::io::LineWriter;
 
 use anyhow::Ok;
-use diesel::dsl::sql;
+use diesel::dsl::{count, sql};
 use diesel::prelude::*;
 use diesel::sql_types::{Array, Bool, Integer};
 use diesel::{
@@ -16,6 +16,7 @@ use diesel_migrations::{
 };
 use tracing::info;
 
+use crate::db::models::incident::IncidentSummary;
 use crate::db::models::{
     alert::NewAlert, alert_entity::NewAlertEntity, entity::NewEntity, incident::NewIncident,
 };
@@ -159,4 +160,28 @@ pub fn get_compatible_incidents_for_entities(
     );
 
     Ok(compatible_incident)
+}
+
+pub fn get_incidents_and_summary(
+    conn: &mut PgConnection,
+) -> Result<Vec<IncidentSummary>, anyhow::Error> {
+    use crate::db::schema::{alerts, alerts_entities, incidents};
+
+    let incidents_summary = incidents::table
+        .left_join(alerts::table.left_join(alerts_entities::table))
+        .group_by(incidents::id)
+        .order_by(incidents::id.asc())
+        .select((
+            incidents::id,
+            incidents::created,
+            incidents::updated,
+            incidents::title,
+            incidents::severity,
+            incidents::status,
+            count(alerts::id.nullable()).aggregate_distinct(),
+            count(alerts_entities::entity_id.nullable()).aggregate_distinct(),
+        ))
+        .get_results(conn)?;
+
+    Ok(incidents_summary)
 }

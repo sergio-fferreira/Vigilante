@@ -13,9 +13,12 @@ mod db {
     }
     pub mod schema;
 }
+mod models {
+    pub mod dto;
+    pub mod grafana;
+}
 mod handlers;
 mod logging;
-mod models;
 mod scheduler;
 mod value_table;
 
@@ -25,7 +28,7 @@ use axum::{
     Router,
     body::{Body, to_bytes},
     http::Response,
-    routing::post,
+    routing::get,
 };
 use bytes::Bytes;
 use grafana_plugin_sdk::{backend, prelude::*};
@@ -33,7 +36,8 @@ use tower::Service;
 use tracing::info;
 
 use crate::{
-    config::env::Env, db::database::Database, logging::init_logging, scheduler::Scheduler,
+    config::env::Env, db::database::Database, handlers::get_incidents_summary,
+    logging::init_logging, scheduler::Scheduler,
 };
 
 #[derive(Clone, GrafanaPlugin)]
@@ -127,7 +131,7 @@ async fn plugin() -> Plugin {
     let app_state = AppState { database };
 
     let router: Router<()> = Router::new()
-        //.route("/alert", post(receive_alert))
+        .route("/incidents", get(get_incidents_summary))
         .with_state(app_state);
 
     Plugin { router, scheduler }

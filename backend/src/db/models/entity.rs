@@ -1,14 +1,14 @@
 use diesel::prelude::*;
 use strum::EnumString;
 
-#[derive(Queryable, Selectable)]
-#[diesel(table_name = crate::db::schema::entities)]
-#[diesel(check_for_backend(diesel::pg::Pg))]
-pub struct Entity {
-    pub id: i32,
-    pub name: String,
-    pub type_: EntityType,
-}
+// #[derive(Queryable, Selectable)]
+// #[diesel(table_name = crate::db::schema::entities)]
+// #[diesel(check_for_backend(diesel::pg::Pg))]
+// pub struct Entity {
+//     pub id: i32,
+//     pub name: String,
+//     pub type_: EntityType,
+// }
 
 #[derive(Insertable)]
 #[diesel(table_name = crate::db::schema::entities)]

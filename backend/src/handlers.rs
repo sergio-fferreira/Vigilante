@@ -1,8 +1,28 @@
-// Error handling
-
-use axum::response::{IntoResponse, Response};
+use axum::{
+    Json,
+    extract::State,
+    response::{IntoResponse, Response},
+};
 use http::StatusCode;
-use tracing::warn;
+use tracing::{info, warn};
+
+use crate::{AppState, db::database::get_incidents_and_summary, models::dto::IncidentsResponse};
+
+pub async fn get_incidents_summary(
+    State(state): State<AppState>,
+) -> Result<Json<IncidentsResponse>, AppError> {
+    info!("Received get_incidents request");
+
+    let mut conn = state.database.get_connection()?;
+
+    let incidents = get_incidents_and_summary(&mut conn)?;
+
+    let response = IncidentsResponse { incidents };
+
+    Ok(Json(response))
+}
+
+// Error handling
 
 pub struct AppError(pub anyhow::Error);
 

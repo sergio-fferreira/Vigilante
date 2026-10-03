@@ -1,0 +1,36 @@
+type: http_request
+model: http_request
+id: rq_NsSJ2do9bT
+createdAt: 2026-10-03T22:48:50.091254852
+updatedAt: 2026-10-03T22:58:54.576970975
+workspaceId: wk_LLDUdCR5D3
+folderId: fl_ENbrpdVmws
+authentication: {}
+authenticationType: null
+body: {}
+bodyType: null
+description: ''
+headers: []
+method: GET
+name: Get incidents
+sortPriority: 1000.0
+url: http://localhost:3000/api/plugins/sergioferreira-vigilante-app/resources/incidents
+urlParameters: []
+settingSendCookies:
+  enabled: false
+  value: true
+settingStoreCookies:
+  enabled: false
+  value: true
+settingValidateCertificates:
+  enabled: false
+  value: true
+settingFollowRedirects:
+  enabled: false
+  value: true
+settingRequestTimeout:
+  enabled: false
+  value: 0
+settingHttpVersion:
+  enabled: false
+  value: auto

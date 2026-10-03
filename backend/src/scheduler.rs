@@ -15,11 +15,11 @@ use crate::db::models::alert_entity::NewAlertEntity;
 use crate::db::models::common::Severity;
 use crate::db::models::entity::{EntityType, NewEntity};
 use crate::db::models::incident::NewIncident;
+use crate::models::grafana::QueryResponse;
 use crate::value_table::ValueTable;
 use crate::{
     config::vigilante::RuleConfig,
     db::database::{Database, DbConnection},
-    models::QueryResponse,
 };
 
 #[derive(Clone)]
@@ -86,8 +86,6 @@ impl Scheduler {
                             .await?
                             .json()
                             .await?;
-
-                        info!("{:#?}", response);
 
                         for (_, mut result) in response.results {
                             let frame = result.frames.remove(0);
