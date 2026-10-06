@@ -1,12 +1,16 @@
 use axum::{
     Json,
-    extract::State,
+    extract::{Path, State},
     response::{IntoResponse, Response},
 };
 use http::StatusCode;
 use tracing::{info, warn};
 
-use crate::{AppState, db::database::get_incidents_and_summary, models::dto::IncidentsResponse};
+use crate::{
+    AppState,
+    db::database,
+    models::dto::{IncidentResponse, IncidentsResponse},
+};
 
 pub async fn get_incidents_summary(
     State(state): State<AppState>,
@@ -15,9 +19,30 @@ pub async fn get_incidents_summary(
 
     let mut conn = state.database.get_connection()?;
 
-    let incidents = get_incidents_and_summary(&mut conn)?;
+    let incidents = database::get_incidents_summary(&mut conn)?;
 
     let response = IncidentsResponse { incidents };
+
+    Ok(Json(response))
+}
+
+pub async fn get_incident(
+    Path(incident_id): Path<i32>,
+    State(state): State<AppState>,
+) -> Result<Json<IncidentResponse>, AppError> {
+    info!("Received get_incident request");
+
+    let mut conn = state.database.get_connection()?;
+
+    let incident = database::get_incident_by_id(&mut conn, incident_id)?;
+    let alerts = database::get_alerts_of_incident(&mut conn, &incident)?;
+    let entities = database::get_entities_of_incident(&mut conn, &incident)?;
+
+    let response = IncidentResponse {
+        incident,
+        alerts,
+        entities,
+    };
 
     Ok(Json(response))
 }

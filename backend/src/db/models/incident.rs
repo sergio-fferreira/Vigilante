@@ -3,26 +3,26 @@ use serde::Serialize;
 
 use crate::db::models::common::*;
 
-// #[derive(Queryable, Selectable)]
-// #[diesel(table_name = crate::db::schema::incidents)]
-// #[diesel(check_for_backend(diesel::pg::Pg))]
-// pub struct Incident {
-//     pub id: i32,
-//     #[diesel(
-//         serialize_as = jiff_diesel::Timestamp,
-//         deserialize_as = jiff_diesel::Timestamp
-//     )]
-//     pub created: jiff::Timestamp,
-//     #[diesel(
-//         serialize_as = jiff_diesel::Timestamp,
-//         deserialize_as = jiff_diesel::Timestamp
-//     )]
-//     pub updated: jiff::Timestamp,
-//     pub title: String,
-//     pub severity: Severity,
-//     pub status: Status,
-//     pub notes: Option<String>,
-// }
+#[derive(Queryable, Selectable, Identifiable, Serialize)]
+#[diesel(table_name = crate::db::schema::incidents)]
+#[diesel(check_for_backend(diesel::pg::Pg))]
+pub struct Incident {
+    pub id: i32,
+    #[diesel(
+        serialize_as = jiff_diesel::Timestamp,
+        deserialize_as = jiff_diesel::Timestamp
+    )]
+    pub created: jiff::Timestamp,
+    #[diesel(
+        serialize_as = jiff_diesel::Timestamp,
+        deserialize_as = jiff_diesel::Timestamp
+    )]
+    pub updated: jiff::Timestamp,
+    pub title: String,
+    pub severity: Severity,
+    pub status: Status,
+    pub notes: Option<String>,
+}
 
 #[derive(Queryable, Debug, Serialize)]
 pub struct IncidentSummary {

@@ -36,8 +36,11 @@ use tower::Service;
 use tracing::info;
 
 use crate::{
-    config::env::Env, db::database::Database, handlers::get_incidents_summary,
-    logging::init_logging, scheduler::Scheduler,
+    config::env::Env,
+    db::database::Database,
+    handlers::{get_incident, get_incidents_summary},
+    logging::init_logging,
+    scheduler::Scheduler,
 };
 
 #[derive(Clone, GrafanaPlugin)]
@@ -91,7 +94,6 @@ impl backend::ResourceService for Plugin {
         let mut router = self.router.clone();
 
         let request = r.request.map(Body::from);
-
         let response = router.call(request).await.map_err(anyhow::Error::from)?;
 
         let (parts, body) = response.into_parts();
@@ -132,6 +134,7 @@ async fn plugin() -> Plugin {
 
     let router: Router<()> = Router::new()
         .route("/incidents", get(get_incidents_summary))
+        .route("/incidents/{id}", get(get_incident))
         .with_state(app_state);
 
     Plugin { router, scheduler }

@@ -16,7 +16,9 @@ use diesel_migrations::{
 };
 use tracing::info;
 
-use crate::db::models::incident::IncidentSummary;
+use crate::db::models::alert::Alert;
+use crate::db::models::entity::Entity;
+use crate::db::models::incident::{Incident, IncidentSummary};
 use crate::db::models::{
     alert::NewAlert, alert_entity::NewAlertEntity, entity::NewEntity, incident::NewIncident,
 };
@@ -162,7 +164,7 @@ pub fn get_compatible_incidents_for_entities(
     Ok(compatible_incident)
 }
 
-pub fn get_incidents_and_summary(
+pub fn get_incidents_summary(
     conn: &mut PgConnection,
 ) -> Result<Vec<IncidentSummary>, anyhow::Error> {
     use crate::db::schema::{alerts, alerts_entities, incidents};
@@ -185,3 +187,84 @@ pub fn get_incidents_and_summary(
 
     Ok(incidents_summary)
 }
+
+pub fn get_incident_by_id(
+    conn: &mut PgConnection,
+    incident_id: i32,
+) -> Result<Incident, anyhow::Error> {
+    use crate::db::schema::incidents;
+
+    let incident = incidents::table.find(incident_id).first(conn)?;
+
+    Ok(incident)
+}
+
+pub fn get_alerts_of_incident(
+    conn: &mut PgConnection,
+    incident: &Incident,
+) -> Result<Vec<Alert>, anyhow::Error> {
+    use crate::db::schema::alerts;
+
+    let alerts = Alert::belonging_to(incident).get_results(conn)?;
+
+    Ok(alerts)
+}
+
+pub fn get_entities_of_incident(
+    conn: &mut PgConnection,
+    incident: &Incident,
+) -> Result<Vec<Entity>, anyhow::Error> {
+    use crate::db::schema::{alerts, alerts_entities, entities, incidents};
+
+    let entities = entities::table
+        .inner_join(alerts_entities::table.inner_join(alerts::table))
+        .filter(alerts::incident_id.eq(incident.id))
+        .distinct()
+        .select(Entity::as_select())
+        .get_results(conn)?;
+
+    Ok(entities)
+}
+
+// pub fn fetch_incident_by_id(
+//     conn: &mut PgConnection,
+//     incident_id: i32,
+// ) -> QueryResult<Option<IncidentDetailResponse>> {
+//     use crate::db::schema::{alerts, alerts_entities, entities, incidents};
+//
+//     // 1. Fetch incident base data
+//     let incident = match incidents::table
+//         .find(incident_id)
+//         .select(Incident::as_select())
+//         .first::<Incident>(conn)
+//         .optional()?
+//     {
+//         Some(inc) => inc,
+//         None => return Ok(None),
+//     };
+//
+//     // 2. Fetch associated alerts
+//     let incident_alerts = Alert::belonging_to(&incident)
+//         .select(Alert::as_select())
+//         .load::<Alert>(conn)?;
+//
+//     // 3. Fetch unique entities across all alerts for this incident
+//     let alert_ids: Vec<i32> = incident_alerts.iter().map(|a| a.id).collect();
+//
+//     let incident_entities = if !alert_ids.is_empty() {
+//         entities::table
+//             .inner_join(alerts_entities::table)
+//             .filter(alerts_entities::alert_id.eq_any(&alert_ids))
+//             .select(Entity::as_select())
+//             .distinct()
+//             .load::<Entity>(conn)?
+//     } else {
+//         Vec::new()
+//     };
+
+//     Ok(Some(IncidentDetailResponse {
+//         incident,
+//         alerts: incident_alerts,
+//         entities: incident_entities,
+//     }))
+// }
