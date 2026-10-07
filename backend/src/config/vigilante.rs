@@ -1,8 +1,8 @@
 use schemars::JsonSchema;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 structstruck::strike! {
-    #[structstruck::each[derive(Deserialize, Clone, JsonSchema)]]
+    #[structstruck::each[derive(Serialize, Deserialize, Clone, JsonSchema)]]
     #[structstruck::each[allow(dead_code)]]
 
     pub struct RuleConfig {

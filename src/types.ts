@@ -14,7 +14,14 @@ export interface Incident {
 // Incident page
 
 export interface IncidentResponse {
-  incident: IncidentData;
+  id: number;
+  created: string;
+  updated: string;
+  title: string;
+  severity: string;
+  status: string;
+  notes?: string | null;
+
   alerts: AlertItem[];
   entities: EntityItem[];
 }
@@ -33,12 +40,16 @@ export interface EntityItem {
   type: "User" | "Email" | "IP" | "Hostname" | "URL" | "Hash";
 }
 
-export interface IncidentData {
-  id: number;
-  created: string;
-  updated: string;
-  title: string;
-  severity: string;
-  status: string;
-  notes?: string | null;
+// Rules page
+
+export interface RuleConfig {
+  name: string;
+  schedule: string;
+  grafana_query: any;
+  entities: RuleEntity[];
+}
+
+export interface RuleEntity {
+  field: string;
+  type: string;
 }

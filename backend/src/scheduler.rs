@@ -16,7 +16,7 @@ use crate::db::models::common::Severity;
 use crate::db::models::entity::{EntityType, NewEntity};
 use crate::db::models::incident::NewIncident;
 use crate::models::grafana::QueryResponse;
-use crate::value_table::ValueTable;
+use crate::utils::value_table::ValueTable;
 use crate::{
     config::vigilante::RuleConfig,
     db::database::{Database, DbConnection},
@@ -28,6 +28,8 @@ pub struct Scheduler {
 
     scheduler: JobScheduler,
     client: Client,
+
+    pub running_rules: Vec<Arc<RuleConfig>>,
 }
 
 impl Scheduler {
@@ -36,15 +38,20 @@ impl Scheduler {
         scheduler.start().await?;
 
         let client = Client::new();
+        let running_rules = Vec::new();
 
         Ok(Self {
             database,
             scheduler,
             client,
+            running_rules,
         })
     }
 
-    pub async fn process_rules(&self, vigilante_config_folder: &Path) -> Result<(), anyhow::Error> {
+    pub async fn process_rules(
+        &mut self,
+        vigilante_config_folder: &Path,
+    ) -> Result<(), anyhow::Error> {
         if !vigilante_config_folder.exists() {
             bail!("Config folder does not exist");
         }
@@ -61,61 +68,64 @@ impl Scheduler {
 
             info!("Reading file {}", absolute_file_path.display());
             let contents = std::fs::read_to_string(absolute_file_path)?;
-            let config: RuleConfig = serde_json::from_str(&contents)?;
+            let rule_config: RuleConfig = serde_json::from_str(&contents)?;
 
-            info!("Rule config \"{}\" successfully parsed", config.name);
+            info!("Rule config \"{}\" successfully parsed", rule_config.name);
 
-            let config = Arc::new(config);
-            let schedule = config.schedule.clone();
+            let rule_config = Arc::new(rule_config);
+            let schedule = rule_config.schedule.clone();
             let database = self.database.clone();
             let client = self.client.clone();
 
+            let rule_config_for_job = Arc::clone(&rule_config);
             let job = Job::new_async(schedule, move |_, _| {
-                let rule_config = Arc::clone(&config);
+                let rule_config = Arc::clone(&rule_config_for_job);
                 let client = client.clone();
                 let database = database.clone();
 
                 Box::pin(async move {
-                    info!("Running rule \"{}\"", rule_config.name);
-
-                    let result: Result<(), anyhow::Error> = async {
-                        let response: QueryResponse = client
-                            .post("http://localhost:3000/api/ds/query")
-                            .json(&rule_config.grafana_query)
-                            .send()
-                            .await?
-                            .json()
-                            .await?;
-
-                        for (_, mut result) in response.results {
-                            let frame = result.frames.remove(0);
-
-                            let schema = frame.schema.fields;
-                            let data = frame.data.values;
-
-                            let value_table = ValueTable::new(schema, data)?;
-
-                            process_rows(database.get_connection()?, &rule_config, &value_table)?;
-                        }
-
-                        Ok(())
-                    }
-                    .await;
-
-                    match result {
-                        Ok(_) => {
-                            info!("Job executed successfully")
-                        }
+                    match run_rule(&rule_config, &client, &database).await {
+                        Ok(_) => info!("Job executed successfully"),
                         Err(e) => warn!("Scheduled job failed with error: {}", e),
                     }
                 })
             })?;
 
             self.scheduler.add(job).await?;
+            self.running_rules.push(rule_config);
         }
 
         Ok(())
     }
+}
+
+async fn run_rule(
+    rule_config: &RuleConfig,
+    client: &reqwest::Client,
+    database: &Database,
+) -> Result<(), anyhow::Error> {
+    info!("Running rule \"{}\"", rule_config.name);
+
+    let response: QueryResponse = client
+        .post("http://localhost:3000/api/ds/query")
+        .json(&rule_config.grafana_query)
+        .send()
+        .await?
+        .json()
+        .await?;
+
+    for (_, mut result) in response.results {
+        let frame = result.frames.remove(0);
+
+        let schema = frame.schema.fields;
+        let data = frame.data.values;
+
+        let value_table = ValueTable::new(schema, data)?;
+
+        process_rows(database.get_connection()?, rule_config, &value_table)?;
+    }
+
+    Ok(())
 }
 
 fn process_rows(

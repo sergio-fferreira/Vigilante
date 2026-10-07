@@ -203,8 +203,6 @@ pub fn get_alerts_of_incident(
     conn: &mut PgConnection,
     incident: &Incident,
 ) -> Result<Vec<Alert>, anyhow::Error> {
-    use crate::db::schema::alerts;
-
     let alerts = Alert::belonging_to(incident).get_results(conn)?;
 
     Ok(alerts)
@@ -214,7 +212,7 @@ pub fn get_entities_of_incident(
     conn: &mut PgConnection,
     incident: &Incident,
 ) -> Result<Vec<Entity>, anyhow::Error> {
-    use crate::db::schema::{alerts, alerts_entities, entities, incidents};
+    use crate::db::schema::{alerts, alerts_entities, entities};
 
     let entities = entities::table
         .inner_join(alerts_entities::table.inner_join(alerts::table))

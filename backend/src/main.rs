@@ -20,7 +20,9 @@ mod models {
 mod handlers;
 mod logging;
 mod scheduler;
-mod value_table;
+mod utils {
+    pub mod value_table;
+}
 
 use std::path::Path;
 
@@ -38,7 +40,7 @@ use tracing::info;
 use crate::{
     config::env::Env,
     db::database::Database,
-    handlers::{get_incident, get_incidents_summary},
+    handlers::{get_incident, get_incidents_summary, get_rules},
     logging::init_logging,
     scheduler::Scheduler,
 };
@@ -47,12 +49,12 @@ use crate::{
 #[grafana_plugin(plugin_type = "app")]
 struct Plugin {
     router: Router,
-    scheduler: Scheduler,
 }
 
 #[derive(Clone)]
 struct AppState {
     database: Database,
+    scheduler: Scheduler,
 }
 
 #[derive(Debug)]
@@ -124,18 +126,22 @@ async fn plugin() -> Plugin {
     let database = Database::new(&env.database_url).expect("failed to create database");
     database.run_migrations()?;
 
-    let scheduler = Scheduler::new(database.clone()).await?;
+    let mut scheduler = Scheduler::new(database.clone()).await?;
 
     info!("Reading Vigilante config...");
     let vigilante_config_folder = Path::new(&env.vigilante_config_folder);
     scheduler.process_rules(vigilante_config_folder).await?;
 
-    let app_state = AppState { database };
+    let app_state = AppState {
+        database,
+        scheduler,
+    };
 
     let router: Router<()> = Router::new()
         .route("/incidents", get(get_incidents_summary))
         .route("/incidents/{id}", get(get_incident))
+        .route("/rules", get(get_rules))
         .with_state(app_state);
 
-    Plugin { router, scheduler }
+    Plugin { router }
 }

@@ -1,0 +1,36 @@
+type: http_request
+model: http_request
+id: rq_S6FHRFPSTD
+createdAt: 2026-10-07T14:57:55.794922193
+updatedAt: 2026-10-07T14:58:04.751718945
+workspaceId: wk_LLDUdCR5D3
+folderId: fl_ENbrpdVmws
+authentication: {}
+authenticationType: null
+body: {}
+bodyType: null
+description: ''
+headers: []
+method: GET
+name: Get rules
+sortPriority: 1000.002
+url: http://localhost:3000/api/plugins/sergioferreira-vigilante-app/resources/rules
+urlParameters: []
+settingSendCookies:
+  enabled: false
+  value: true
+settingStoreCookies:
+  enabled: false
+  value: true
+settingValidateCertificates:
+  enabled: false
+  value: true
+settingFollowRedirects:
+  enabled: false
+  value: true
+settingRequestTimeout:
+  enabled: false
+  value: 0
+settingHttpVersion:
+  enabled: false
+  value: auto

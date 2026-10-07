@@ -9,7 +9,7 @@ use tracing::{info, warn};
 use crate::{
     AppState,
     db::database,
-    models::dto::{IncidentResponse, IncidentsResponse},
+    models::dto::{IncidentResponse, IncidentsResponse, RulesResponse},
 };
 
 pub async fn get_incidents_summary(
@@ -42,6 +42,21 @@ pub async fn get_incident(
         incident,
         alerts,
         entities,
+    };
+
+    Ok(Json(response))
+}
+
+pub async fn get_rules(State(state): State<AppState>) -> Result<Json<RulesResponse>, AppError> {
+    info!("Received get_rules request");
+
+    let response = RulesResponse {
+        rules: state
+            .scheduler
+            .running_rules
+            .iter()
+            .map(|arc_rule| (**arc_rule).clone())
+            .collect(),
     };
 
     Ok(Json(response))

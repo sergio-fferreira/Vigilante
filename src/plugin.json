@@ -32,6 +32,13 @@
       "path": "/a/%PLUGIN_ID%/incidents",
       "addToNav": true,
       "defaultNav": false
+    },
+    {
+      "type": "page",
+      "name": "Rules",
+      "path": "/a/%PLUGIN_ID%/rules",
+      "addToNav": true,
+      "defaultNav": false
     }
   ],
   "dependencies": {

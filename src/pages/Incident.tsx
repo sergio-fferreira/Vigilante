@@ -8,7 +8,7 @@ import { IncidentResponse } from "types";
 
 function Incident() {
   const { id } = useParams<{ id: string }>();
-  const [incidentRes, setIncidentRes] = useState<IncidentResponse | null>(null);
+  const [incident, setIncidentRes] = useState<IncidentResponse | null>(null);
   const [notes, setNotes] = useState<string>("");
   const styles = useStyles2(getStyles);
 
@@ -21,15 +21,13 @@ function Incident() {
       )
       .then((data) => {
         setIncidentRes(data);
-        setNotes(data.incident.notes || "");
+        setNotes(data.notes || "");
       });
   }, [id]);
 
-  if (!incidentRes) {
+  if (!incident) {
     return null;
   }
-
-  const { incident, alerts, entities } = incidentRes;
 
   const pageNav = {
     text: incident.title || "Incident",
@@ -42,9 +40,9 @@ function Incident() {
         <div className={styles.container}>
           {/* Column 1 - Alerts Section */}
           <div className={styles.columnSpan3}>
-            <h3>Alerts ({alerts.length})</h3>
+            <h3>Alerts ({incident.alerts.length})</h3>
             <ul className={styles.cardList}>
-              {alerts.map((alert) => (
+              {incident.alerts.map((alert) => (
                 <li key={alert.id}>
                   <Card noMargin>
                     <Card.Heading>{alert.title}</Card.Heading>
@@ -63,9 +61,9 @@ function Incident() {
 
           {/* Column 2 - Entities Section */}
           <div className={styles.columnSpan3}>
-            <h3>Entities ({entities.length})</h3>
+            <h3>Entities ({incident.entities.length})</h3>
             <ul className={styles.cardList}>
-              {entities.map((entity) => (
+              {incident.entities.map((entity) => (
                 <li key={entity.id}>
                   <Card noMargin>
                     <Card.Heading>{entity.name}</Card.Heading>
