@@ -811,15 +811,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "envy"
-version = "0.4.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3f47e0157f2cb54f5ae1bd371b30a2ae4311e1c028f575cd4e81de7353215965"
-dependencies = [
- "serde",
-]
-
-[[package]]
 name = "equivalent"
 version = "1.0.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2515,13 +2506,13 @@ dependencies = [
  "async-stream",
  "async-trait",
  "axum 0.8.9",
+ "base64 0.23.1",
  "bytes",
  "diesel",
  "diesel-derive-enum",
  "diesel_migrations",
  "dirwalk",
  "dotenvy",
- "envy",
  "futures",
  "grafana-plugin-sdk",
  "http",
@@ -2541,6 +2532,7 @@ dependencies = [
  "tower 0.5.3",
  "tracing",
  "tracing-subscriber",
+ "varsubst",
 ]
 
 [[package]]
@@ -3205,6 +3197,12 @@ name = "valuable"
 version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ba73ea9cf16a25df0c8caa16c51acb937d5712a8429db78a3ee29d5dcacd3a65"
+
+[[package]]
+name = "varsubst"
+version = "0.0.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5cd6209bc6e22b483a4de08947851a172f7a4436fd4d19e96d5752844d4d1c3f"
 
 [[package]]
 name = "vcpkg"

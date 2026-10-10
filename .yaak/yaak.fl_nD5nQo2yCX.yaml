@@ -2,11 +2,13 @@ type: folder
 model: folder
 id: fl_nD5nQo2yCX
 createdAt: 2026-09-27T11:16:31.161511144
-updatedAt: 2026-09-27T11:16:40.343751098
+updatedAt: 2026-10-08T21:28:00.817633718
 workspaceId: wk_LLDUdCR5D3
 folderId: null
-authentication: {}
-authenticationType: null
+authentication:
+  password: admin1234
+  username: admin1234
+authenticationType: basic
 description: ''
 headers: []
 name: Grafana

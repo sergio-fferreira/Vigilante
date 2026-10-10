@@ -7,8 +7,14 @@ export interface Incident {
   title: string;
   severity: string;
   status: string;
+  owner: string | null;
   alert_count: number;
   entity_count: number;
+}
+
+export interface UserResponse {
+  login: string;
+  name: string;
 }
 
 // Incident page
@@ -20,7 +26,8 @@ export interface IncidentResponse {
   title: string;
   severity: string;
   status: string;
-  notes?: string | null;
+  owner: string | null;
+  notes: string | null;
 
   alerts: AlertItem[];
   entities: EntityItem[];

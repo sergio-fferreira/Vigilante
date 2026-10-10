@@ -1,5 +1,5 @@
 mod config {
-    pub mod env;
+    pub mod parse_config;
     pub mod vigilante;
 }
 mod db {
@@ -13,24 +13,27 @@ mod db {
     }
     pub mod schema;
 }
-mod models {
+mod server {
     pub mod dto;
-    pub mod grafana;
+    pub mod handlers;
 }
-mod handlers;
+mod grafana {
+    pub mod client;
+    pub mod models;
+}
 mod logging;
 mod scheduler;
 mod utils {
     pub mod value_table;
 }
 
-use std::path::Path;
+use std::{path::Path, sync::Arc};
 
 use axum::{
     Router,
     body::{Body, to_bytes},
     http::Response,
-    routing::get,
+    routing::{get, patch},
 };
 use bytes::Bytes;
 use grafana_plugin_sdk::{backend, prelude::*};
@@ -38,11 +41,14 @@ use tower::Service;
 use tracing::info;
 
 use crate::{
-    config::env::Env,
+    config::parse_config::parse_configuration,
     db::database::Database,
-    handlers::{get_incident, get_incidents_summary, get_rules},
+    grafana::client::GrafanaClient,
     logging::init_logging,
     scheduler::Scheduler,
+    server::handlers::{
+        get_incident, get_incidents_summary, get_possible_users, get_rules, set_incident_owner,
+    },
 };
 
 #[derive(Clone, GrafanaPlugin)]
@@ -54,6 +60,7 @@ struct Plugin {
 #[derive(Clone)]
 struct AppState {
     database: Database,
+    grafana_client: GrafanaClient,
     scheduler: Scheduler,
 }
 
@@ -95,11 +102,14 @@ impl backend::ResourceService for Plugin {
     ) -> Result<(Self::InitialResponse, Self::Stream), Self::Error> {
         let mut router = self.router.clone();
 
+        //let plugin_context = r.plugin_context;
         let request = r.request.map(Body::from);
+
+        //request.extensions_mut().insert(plugin_context);
+
         let response = router.call(request).await.map_err(anyhow::Error::from)?;
 
         let (parts, body) = response.into_parts();
-
         let body = to_bytes(body, usize::MAX)
             .await
             .map_err(anyhow::Error::from)?;
@@ -118,29 +128,35 @@ impl backend::ResourceService for Plugin {
 )]
 async fn plugin() -> Plugin {
     dotenvy::dotenv().ok();
-    let env = envy::from_env::<Env>()?;
 
     init_logging();
 
+    info!("Reading config...");
+    let vigilante_config_folder_env = std::env::var("VIGILANTE_CONFIG_FOLDER")?;
+    let vigilante_config_folder = Path::new(&vigilante_config_folder_env);
+    let file_configuration = Arc::new(parse_configuration(vigilante_config_folder)?);
+
     info!("Connecting to database and running migrations...");
-    let database = Database::new(&env.database_url).expect("failed to create database");
+    let database = Database::new(&file_configuration.vigilante.database_url)?;
     database.run_migrations()?;
 
-    let mut scheduler = Scheduler::new(database.clone()).await?;
+    let grafana_client = GrafanaClient::new(&file_configuration.vigilante.grafana_auth)?;
 
-    info!("Reading Vigilante config...");
-    let vigilante_config_folder = Path::new(&env.vigilante_config_folder);
-    scheduler.process_rules(vigilante_config_folder).await?;
+    let mut scheduler = Scheduler::new(database.clone(), grafana_client.clone()).await?;
+    scheduler.setup_jobs(file_configuration).await?;
 
     let app_state = AppState {
         database,
+        grafana_client,
         scheduler,
     };
 
     let router: Router<()> = Router::new()
         .route("/incidents", get(get_incidents_summary))
         .route("/incidents/{id}", get(get_incident))
+        .route("/incidents/{id}/owner", patch(set_incident_owner))
         .route("/rules", get(get_rules))
+        .route("/users", get(get_possible_users))
         .with_state(app_state);
 
     Plugin { router }

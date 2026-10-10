@@ -1,21 +1,19 @@
+use std::collections::HashSet;
 use std::str::FromStr;
 use std::sync::Arc;
-use std::{collections::HashSet, path::Path};
 
-use anyhow::bail;
 use diesel::Connection;
-use dirwalk::WalkBuilder;
-use reqwest::Client;
 use tokio_cron_scheduler::{Job, JobScheduler};
 use tracing::{info, warn};
 
+use crate::config::parse_config::FileConfiguration;
 use crate::db::database::{self, get_compatible_incidents_for_entities};
 use crate::db::models::alert::NewAlert;
 use crate::db::models::alert_entity::NewAlertEntity;
 use crate::db::models::common::Severity;
 use crate::db::models::entity::{EntityType, NewEntity};
 use crate::db::models::incident::NewIncident;
-use crate::models::grafana::QueryResponse;
+use crate::grafana::client::GrafanaClient;
 use crate::utils::value_table::ValueTable;
 use crate::{
     config::vigilante::RuleConfig,
@@ -25,66 +23,46 @@ use crate::{
 #[derive(Clone)]
 pub struct Scheduler {
     database: Database,
+    client: GrafanaClient,
 
     scheduler: JobScheduler,
-    client: Client,
 
-    pub running_rules: Vec<Arc<RuleConfig>>,
+    pub running_rules: Vec<RuleConfig>,
 }
 
 impl Scheduler {
-    pub async fn new(database: Database) -> Result<Self, anyhow::Error> {
+    pub async fn new(database: Database, client: GrafanaClient) -> Result<Self, anyhow::Error> {
         let scheduler = JobScheduler::new().await?;
         scheduler.start().await?;
 
-        let client = Client::new();
         let running_rules = Vec::new();
 
         Ok(Self {
             database,
-            scheduler,
             client,
+            scheduler,
             running_rules,
         })
     }
 
-    pub async fn process_rules(
+    pub async fn setup_jobs(
         &mut self,
-        vigilante_config_folder: &Path,
+        file_configuration: Arc<FileConfiguration>,
     ) -> Result<(), anyhow::Error> {
-        if !vigilante_config_folder.exists() {
-            bail!("Config folder does not exist");
-        }
-
-        let rule_folder = vigilante_config_folder.join("rules");
-
-        let walk_result = WalkBuilder::new(&rule_folder)
-            .max_depth(0)
-            .extensions(["json"])
-            .build()?;
-
-        for entry in walk_result.entries {
-            let absolute_file_path = rule_folder.join(&entry.relative_path);
-
-            info!("Reading file {}", absolute_file_path.display());
-            let contents = std::fs::read_to_string(absolute_file_path)?;
-            let rule_config: RuleConfig = serde_json::from_str(&contents)?;
-
-            info!("Rule config \"{}\" successfully parsed", rule_config.name);
-
-            let rule_config = Arc::new(rule_config);
+        for rule_config in &file_configuration.rules {
             let schedule = rule_config.schedule.clone();
             let database = self.database.clone();
             let client = self.client.clone();
 
-            let rule_config_for_job = Arc::clone(&rule_config);
-            let job = Job::new_async(schedule, move |_, _| {
-                let rule_config = Arc::clone(&rule_config_for_job);
-                let client = client.clone();
-                let database = database.clone();
+            let rule_config_for_job = Arc::new(rule_config.clone());
+
+            let job = Job::new_async(schedule.as_str(), move |_, _| {
+                let client_run = client.clone();
+                let database_run = database.clone();
+                let rule_config_run = Arc::clone(&rule_config_for_job);
 
                 Box::pin(async move {
-                    match run_rule(&rule_config, &client, &database).await {
+                    match run_rule(&rule_config_run, &client_run, &database_run).await {
                         Ok(_) => info!("Job executed successfully"),
                         Err(e) => warn!("Scheduled job failed with error: {}", e),
                     }
@@ -92,7 +70,9 @@ impl Scheduler {
             })?;
 
             self.scheduler.add(job).await?;
-            self.running_rules.push(rule_config);
+
+            // TODO do not clone
+            self.running_rules.push(rule_config.clone());
         }
 
         Ok(())
@@ -101,18 +81,12 @@ impl Scheduler {
 
 async fn run_rule(
     rule_config: &RuleConfig,
-    client: &reqwest::Client,
+    client: &GrafanaClient,
     database: &Database,
 ) -> Result<(), anyhow::Error> {
     info!("Running rule \"{}\"", rule_config.name);
 
-    let response: QueryResponse = client
-        .post("http://localhost:3000/api/ds/query")
-        .json(&rule_config.grafana_query)
-        .send()
-        .await?
-        .json()
-        .await?;
+    let response = client.query(&rule_config.grafana_query).await?;
 
     for (_, mut result) in response.results {
         let frame = result.frames.remove(0);

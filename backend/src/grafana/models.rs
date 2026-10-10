@@ -1,4 +1,4 @@
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::HashMap;
 
@@ -17,5 +17,13 @@ structstruck::strike! {
                 },
             }>,
         }>,
+    }
+}
+
+structstruck::strike! {
+    #[structstruck::each[derive(Serialize, Deserialize, Debug)]]
+    pub struct UserResponse {
+        pub login: String,
+        pub name: String
     }
 }

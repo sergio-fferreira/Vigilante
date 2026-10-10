@@ -58,6 +58,7 @@ diesel::table! {
         title -> Text,
         severity -> Severity,
         status -> Status,
+        owner -> Nullable<Text>,
         notes -> Nullable<Text>,
     }
 }

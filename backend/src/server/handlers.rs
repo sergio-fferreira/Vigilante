@@ -6,10 +6,13 @@ use axum::{
 use http::StatusCode;
 use tracing::{info, warn};
 
+//type MyPluginContext = PluginContext<AppInstanceSettings<Value, Value>>;
+
 use crate::{
     AppState,
-    db::database,
-    models::dto::{IncidentResponse, IncidentsResponse, RulesResponse},
+    db::database::{self, update_incident_owner},
+    grafana::models::UserResponse,
+    server::dto::{IncidentResponse, IncidentsResponse, RulesResponse, SetOwnerRequest},
 };
 
 pub async fn get_incidents_summary(
@@ -51,15 +54,33 @@ pub async fn get_rules(State(state): State<AppState>) -> Result<Json<RulesRespon
     info!("Received get_rules request");
 
     let response = RulesResponse {
-        rules: state
-            .scheduler
-            .running_rules
-            .iter()
-            .map(|arc_rule| (**arc_rule).clone())
-            .collect(),
+        rules: state.scheduler.running_rules.to_vec(),
     };
 
     Ok(Json(response))
+}
+
+#[axum::debug_handler]
+pub async fn set_incident_owner(
+    Path(incident_id): Path<i32>,
+    State(state): State<AppState>,
+    Json(payload): Json<SetOwnerRequest>,
+) -> Result<(), AppError> {
+    info!("Received set_incident_owner request");
+
+    let mut conn = state.database.get_connection()?;
+
+    update_incident_owner(&mut conn, incident_id, payload.new_owner)?;
+
+    Ok(())
+}
+
+pub async fn get_possible_users(
+    State(state): State<AppState>,
+) -> Result<Json<Vec<UserResponse>>, AppError> {
+    info!("Received get_possible_users request");
+
+    Ok(Json(state.grafana_client.users().await?))
 }
 
 // Error handling

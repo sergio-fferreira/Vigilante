@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use anyhow::bail;
 use serde_json::Value;
 
-use crate::models::grafana::Field;
+use crate::grafana::models::Field;
 
 pub struct ValueTable {
     data: Vec<Vec<Value>>,

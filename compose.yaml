@@ -10,9 +10,10 @@ services:
       NODE_ENV: development
 
       # Backend
-      DATABASE_URL: postgres://postgres:mysecretpassword@db/vigilante
       VIGILANTE_CONFIG_FOLDER: /etc/grafana/provisioning/vigilante_config/
-      RUST_LOG: info
+      DATABASE_URL: postgres://postgres:mysecretpassword@db/vigilante
+    env_file:
+      .env
     depends_on:
       db:
         condition: service_healthy

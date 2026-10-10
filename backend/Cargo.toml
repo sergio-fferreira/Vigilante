@@ -8,13 +8,13 @@ anyhow = "1.0.104"
 async-stream = "0.3.6"
 async-trait = "0.1.92"
 axum = { version = "0.8.9", features = ["macros"] }
+base64 = "0.23.1"
 bytes = "1.12.1"
 diesel = { version = "2.3.12", features = ["postgres", "r2d2"] }
 diesel-derive-enum = { version = "3.0.0-beta.1", features = ["postgres"] }
 diesel_migrations = "2.3.2"
 dirwalk = "1.1.1"
 dotenvy = "0.15.7"
-envy = "0.4.2"
 futures = "0.3.34"
 grafana-plugin-sdk = "0.5.0"
 http = "1.5.0"
@@ -34,6 +34,7 @@ tokio-stream = "0.1.19"
 tower = "0.5.3"
 tracing = "0.1.44"
 tracing-subscriber = "0.3.23"
+varsubst = { version = "0.0.1", features = ["short_syntax"] }
 
 [build-dependencies]
 schemars = "1.2.2"

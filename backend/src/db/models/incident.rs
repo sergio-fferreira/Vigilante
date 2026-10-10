@@ -21,6 +21,7 @@ pub struct Incident {
     pub title: String,
     pub severity: Severity,
     pub status: Status,
+    pub owner: Option<String>,
     pub notes: Option<String>,
 }
 

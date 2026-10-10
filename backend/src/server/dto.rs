@@ -1,4 +1,4 @@
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::{
     config::vigilante::RuleConfig,
@@ -25,4 +25,9 @@ pub struct IncidentResponse {
 #[derive(Serialize)]
 pub struct RulesResponse {
     pub rules: Vec<RuleConfig>,
+}
+
+#[derive(Deserialize)]
+pub struct SetOwnerRequest {
+    pub new_owner: Option<String>,
 }

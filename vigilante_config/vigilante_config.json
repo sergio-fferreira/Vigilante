@@ -1,0 +1,12 @@
+{
+  "$schema": "../backend/json_schemas/vigilante_schema.json",
+
+  "database_url": "${DATABASE_URL}",
+
+  "grafana_auth": {
+    "basic": {
+      "username": "${GRAFANA_API_USER}",
+      "password": "${GRAFANA_API_PASS}"
+    }
+  }
+}

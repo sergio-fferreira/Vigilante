@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "VigilanteConfig",
+  "type": "object",
+  "properties": {
+    "database_url": {
+      "type": "string"
+    },
+    "grafana_auth": {
+      "$ref": "#/$defs/Auth"
+    }
+  },
+  "required": [
+    "database_url",
+    "grafana_auth"
+  ],
+  "$defs": {
+    "Auth": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "basic": {
+              "type": "object",
+              "properties": {
+                "password": {
+                  "type": "string"
+                },
+                "username": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "username",
+                "password"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "basic"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "bearer": {
+              "type": "object",
+              "properties": {
+                "token": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "token"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "bearer"
+          ]
+        }
+      ]
+    }
+  }
+}

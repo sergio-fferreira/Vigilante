@@ -30,6 +30,7 @@ CREATE TABLE incidents (
     title text NOT NULL,
     severity severity NOT NULL,
     status status NOT NULL DEFAULT 'New',
+    owner text DEFAULT NULL,
     notes text DEFAULT NULL
 );
 

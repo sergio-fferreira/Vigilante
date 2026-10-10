@@ -1,0 +1,36 @@
+type: http_request
+model: http_request
+id: rq_bgyfubei8z
+createdAt: 2026-10-09T15:38:00.931941665
+updatedAt: 2026-10-09T15:38:29.809044023
+workspaceId: wk_LLDUdCR5D3
+folderId: fl_nD5nQo2yCX
+authentication: {}
+authenticationType: null
+body: {}
+bodyType: null
+description: ''
+headers: []
+method: GET
+name: Users
+sortPriority: 1000.0
+url: http://localhost:3000/api/users
+urlParameters: []
+settingSendCookies:
+  enabled: false
+  value: true
+settingStoreCookies:
+  enabled: false
+  value: true
+settingValidateCertificates:
+  enabled: false
+  value: true
+settingFollowRedirects:
+  enabled: false
+  value: true
+settingRequestTimeout:
+  enabled: false
+  value: 0
+settingHttpVersion:
+  enabled: false
+  value: auto

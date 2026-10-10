@@ -224,45 +224,16 @@ pub fn get_entities_of_incident(
     Ok(entities)
 }
 
-// pub fn fetch_incident_by_id(
-//     conn: &mut PgConnection,
-//     incident_id: i32,
-// ) -> QueryResult<Option<IncidentDetailResponse>> {
-//     use crate::db::schema::{alerts, alerts_entities, entities, incidents};
-//
-//     // 1. Fetch incident base data
-//     let incident = match incidents::table
-//         .find(incident_id)
-//         .select(Incident::as_select())
-//         .first::<Incident>(conn)
-//         .optional()?
-//     {
-//         Some(inc) => inc,
-//         None => return Ok(None),
-//     };
-//
-//     // 2. Fetch associated alerts
-//     let incident_alerts = Alert::belonging_to(&incident)
-//         .select(Alert::as_select())
-//         .load::<Alert>(conn)?;
-//
-//     // 3. Fetch unique entities across all alerts for this incident
-//     let alert_ids: Vec<i32> = incident_alerts.iter().map(|a| a.id).collect();
-//
-//     let incident_entities = if !alert_ids.is_empty() {
-//         entities::table
-//             .inner_join(alerts_entities::table)
-//             .filter(alerts_entities::alert_id.eq_any(&alert_ids))
-//             .select(Entity::as_select())
-//             .distinct()
-//             .load::<Entity>(conn)?
-//     } else {
-//         Vec::new()
-//     };
+pub fn update_incident_owner(
+    conn: &mut PgConnection,
+    incident_id: i32,
+    new_owner: Option<String>,
+) -> Result<(), anyhow::Error> {
+    use crate::db::schema::incidents;
 
-//     Ok(Some(IncidentDetailResponse {
-//         incident,
-//         alerts: incident_alerts,
-//         entities: incident_entities,
-//     }))
-// }
+    diesel::update(incidents::table.find(incident_id))
+        .set(incidents::owner.eq(new_owner))
+        .execute(conn)?;
+
+    Ok(())
+}
