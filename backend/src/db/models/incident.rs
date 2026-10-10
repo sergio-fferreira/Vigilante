@@ -41,6 +41,7 @@ pub struct IncidentSummary {
     pub title: String,
     pub severity: Severity,
     pub status: Status,
+    pub owner: Option<String>,
     pub alert_count: i64,
     pub entity_count: i64,
 }

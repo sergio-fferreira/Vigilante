@@ -3,7 +3,7 @@ import { PluginPage, getBackendSrv } from "@grafana/runtime";
 import { InteractiveTable, TextLink, Combobox } from "@grafana/ui";
 import { ROUTES } from "../constants";
 import { prefixRoute } from "utils/routing";
-import { Incident, UserResponse } from "types";
+import { Incident, Status, UserResponse } from "types";
 
 const BASE_URL = "/api/plugins/sergioferreira-vigilante-app/resources";
 
@@ -34,10 +34,29 @@ function Incidents() {
     );
   };
 
-  const userOptions = users.map((u) => ({
+  const handleStatusChange = async (incidentId: number, newStatus: Status) => {
+    await getBackendSrv().patch(`${BASE_URL}/incidents/${incidentId}/status`, {
+      new_status: newStatus,
+    });
+
+    setIncidents((prev) =>
+      prev.map((inc) =>
+        inc.id === incidentId ? { ...inc, status: newStatus } : inc,
+      ),
+    );
+  };
+
+  const ownerOptions = users.map((u) => ({
     label: u.name ? `${u.name} (${u.login})` : u.login,
     value: u.login,
   }));
+
+  const statusOptions = [
+    { label: "New", value: Status.New },
+    { label: "Investigating", value: Status.Investigating },
+    { label: "Closed (False Positive)", value: Status.ClosedFalsePositive },
+    { label: "Closed (True Positive)", value: Status.ClosedTruePositive },
+  ];
 
   return (
     <PluginPage>
@@ -58,17 +77,34 @@ function Incidents() {
           },
           { id: "title", header: "Title" },
           { id: "severity", header: "Severity" },
-          { id: "status", header: "Status" },
           { id: "alert_count", header: "Alerts" },
           { id: "entity_count", header: "Entities" },
           { id: "created", header: "Created" },
           { id: "updated", header: "Updated" },
           {
+            id: "status",
+            header: "Status",
+            cell: (info) => (
+              <Combobox
+                options={statusOptions}
+                value={info.row.original.status}
+                onChange={(option) => {
+                  if (option?.value) {
+                    handleStatusChange(
+                      info.row.original.id,
+                      option.value as Status,
+                    );
+                  }
+                }}
+              />
+            ),
+          },
+          {
             id: "owner",
             header: "Owner",
             cell: (info) => (
               <Combobox
-                options={userOptions}
+                options={ownerOptions}
                 value={info.row.original.owner ?? ""}
                 placeholder="Unassigned"
                 isClearable

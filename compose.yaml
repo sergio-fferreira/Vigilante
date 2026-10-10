@@ -34,13 +34,6 @@ services:
       timeout: 5s
       retries: 5
 
-  webhook-tester:
-    image: ghcr.io/tarampampam/webhook-tester:2.3.0
-    ports:
-      - 8080:8080
-    environment:
-      - AUTO_CREATE_SESSIONS=true
-      - LOG_LEVEL=fatal
 
   dozzle:
     image: amir20/dozzle:latest
@@ -48,7 +41,7 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
     # - dozzle_data:/data
     ports:
-      - 8081:8080
+      - 8080:8080
 
 # volumes:
 #   postgres_data:

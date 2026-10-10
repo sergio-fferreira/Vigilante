@@ -17,6 +17,7 @@ use diesel_migrations::{
 use tracing::info;
 
 use crate::db::models::alert::Alert;
+use crate::db::models::common::Status;
 use crate::db::models::entity::Entity;
 use crate::db::models::incident::{Incident, IncidentSummary};
 use crate::db::models::{
@@ -180,6 +181,7 @@ pub fn get_incidents_summary(
             incidents::title,
             incidents::severity,
             incidents::status,
+            incidents::owner,
             count(alerts::id.nullable()).aggregate_distinct(),
             count(alerts_entities::entity_id.nullable()).aggregate_distinct(),
         ))
@@ -233,6 +235,20 @@ pub fn update_incident_owner(
 
     diesel::update(incidents::table.find(incident_id))
         .set(incidents::owner.eq(new_owner))
+        .execute(conn)?;
+
+    Ok(())
+}
+
+pub fn update_incident_status(
+    conn: &mut PgConnection,
+    incident_id: i32,
+    new_status: Status,
+) -> Result<(), anyhow::Error> {
+    use crate::db::schema::incidents;
+
+    diesel::update(incidents::table.find(incident_id))
+        .set(incidents::status.eq(new_status))
         .execute(conn)?;
 
     Ok(())

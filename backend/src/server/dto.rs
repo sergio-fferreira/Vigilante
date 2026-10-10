@@ -4,6 +4,7 @@ use crate::{
     config::vigilante::RuleConfig,
     db::models::{
         alert::Alert,
+        common::Status,
         entity::Entity,
         incident::{Incident, IncidentSummary},
     },
@@ -30,4 +31,9 @@ pub struct RulesResponse {
 #[derive(Deserialize)]
 pub struct SetOwnerRequest {
     pub new_owner: Option<String>,
+}
+
+#[derive(Deserialize)]
+pub struct SetStatusRequest {
+    pub new_status: Status,
 }

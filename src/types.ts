@@ -1,3 +1,26 @@
+export enum Severity {
+  Informational = "Informational",
+  Low = "Low",
+  Medium = "Medium",
+  High = "High",
+}
+
+export enum Status {
+  New = "New",
+  Investigating = "Investigating",
+  ClosedFalsePositive = "ClosedFalsePositive",
+  ClosedTruePositive = "ClosedTruePositive",
+}
+
+export enum EntityType {
+  User = "User",
+  Email = "Email",
+  IP = "IP",
+  Hostname = "Hostname",
+  URL = "URL",
+  Hash = "Hash",
+}
+
 // Incidents page
 
 export interface Incident {
@@ -5,8 +28,8 @@ export interface Incident {
   created: string;
   updated: string;
   title: string;
-  severity: string;
-  status: string;
+  severity: Severity;
+  status: Status;
   owner: string | null;
   alert_count: number;
   entity_count: number;
@@ -24,8 +47,8 @@ export interface IncidentResponse {
   created: string;
   updated: string;
   title: string;
-  severity: string;
-  status: string;
+  severity: Severity;
+  status: Status;
   owner: string | null;
   notes: string | null;
 
@@ -38,13 +61,13 @@ export interface AlertItem {
   incident_id: number;
   timestamp: string;
   title: string;
-  severity: "Informational" | "Low" | "Medium" | "High";
+  severity: Severity;
 }
 
 export interface EntityItem {
   id: number;
   name: string;
-  type: "User" | "Email" | "IP" | "Hostname" | "URL" | "Hash";
+  type: EntityType;
 }
 
 // Rules page
@@ -58,5 +81,5 @@ export interface RuleConfig {
 
 export interface RuleEntity {
   field: string;
-  type: string;
+  type: EntityType;
 }

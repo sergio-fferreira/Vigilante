@@ -10,9 +10,11 @@ use tracing::{info, warn};
 
 use crate::{
     AppState,
-    db::database::{self, update_incident_owner},
+    db::database::{self, update_incident_owner, update_incident_status},
     grafana::models::UserResponse,
-    server::dto::{IncidentResponse, IncidentsResponse, RulesResponse, SetOwnerRequest},
+    server::dto::{
+        IncidentResponse, IncidentsResponse, RulesResponse, SetOwnerRequest, SetStatusRequest,
+    },
 };
 
 pub async fn get_incidents_summary(
@@ -60,7 +62,6 @@ pub async fn get_rules(State(state): State<AppState>) -> Result<Json<RulesRespon
     Ok(Json(response))
 }
 
-#[axum::debug_handler]
 pub async fn set_incident_owner(
     Path(incident_id): Path<i32>,
     State(state): State<AppState>,
@@ -81,6 +82,20 @@ pub async fn get_possible_users(
     info!("Received get_possible_users request");
 
     Ok(Json(state.grafana_client.users().await?))
+}
+
+pub async fn set_incident_status(
+    Path(incident_id): Path<i32>,
+    State(state): State<AppState>,
+    Json(payload): Json<SetStatusRequest>,
+) -> Result<(), AppError> {
+    info!("Received set_incident_status request");
+
+    let mut conn = state.database.get_connection()?;
+
+    update_incident_status(&mut conn, incident_id, payload.new_status)?;
+
+    Ok(())
 }
 
 // Error handling
