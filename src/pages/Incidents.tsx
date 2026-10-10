@@ -79,8 +79,16 @@ function Incidents() {
           { id: "severity", header: "Severity" },
           { id: "alert_count", header: "Alerts" },
           { id: "entity_count", header: "Entities" },
-          { id: "created", header: "Created" },
-          { id: "updated", header: "Updated" },
+          {
+            id: "created",
+            header: "Created",
+            cell: (info) => formatDate(info.row.original.created),
+          },
+          {
+            id: "updated",
+            header: "Updated",
+            cell: (info) => formatDate(info.row.original.updated),
+          },
           {
             id: "status",
             header: "Status",
@@ -125,5 +133,16 @@ function Incidents() {
     </PluginPage>
   );
 }
+
+const formatDate = (dateString: string) => {
+  if (!dateString) return "-";
+  return new Date(dateString).toLocaleString(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+};
 
 export default Incidents;
