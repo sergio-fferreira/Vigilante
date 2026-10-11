@@ -1,11 +1,27 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useMemo } from "react";
 import { PluginPage, getBackendSrv } from "@grafana/runtime";
-import { InteractiveTable, TextLink, Combobox } from "@grafana/ui";
+import {
+  InteractiveTable,
+  Combobox,
+  LinkButton,
+  Badge,
+  BadgeColor,
+  Column,
+} from "@grafana/ui";
 import { ROUTES } from "../constants";
 import { prefixRoute } from "utils/routing";
-import { Incident, Status, UserResponse } from "types";
+import { Incident, Status, UserResponse, Severity } from "types";
+import { getSeverityColor } from "utils/severityColors";
+import { formatDate } from "utils/dates";
 
 const BASE_URL = "/api/plugins/sergioferreira-vigilante-app/resources";
+
+const statusOptions = [
+  { label: "New", value: Status.New },
+  { label: "Investigating", value: Status.Investigating },
+  { label: "Closed (False Positive)", value: Status.ClosedFalsePositive },
+  { label: "Closed (True Positive)", value: Status.ClosedTruePositive },
+];
 
 function Incidents() {
   const [incidents, setIncidents] = useState<Incident[]>([]);
@@ -51,81 +67,103 @@ function Incidents() {
     value: u.login,
   }));
 
-  const statusOptions = [
-    { label: "New", value: Status.New },
-    { label: "Investigating", value: Status.Investigating },
-    { label: "Closed (False Positive)", value: Status.ClosedFalsePositive },
-    { label: "Closed (True Positive)", value: Status.ClosedTruePositive },
-  ];
+  const columns: Array<Column<Incident>> = useMemo(
+    () => [
+      {
+        id: "id",
+        header: "ID",
+        cell: (info: any) => info.row.original.id,
+        sortType: "number",
+      },
+      { id: "title", header: "Title", sortType: "string" },
+      {
+        id: "severity",
+        header: "Severity",
+        sortType: "string",
+        cell: (info: any) => {
+          const severity = info.row.original.severity;
+          return <Badge color={getSeverityColor(severity)} text={severity} />;
+        },
+      },
+      { id: "alert_count", header: "Alerts", sortType: "number" },
+      { id: "entity_count", header: "Entities", sortType: "number" },
+      {
+        id: "created",
+        header: "Created",
+        sortType: "string",
+        cell: (info: any) => formatDate(info.row.original.created),
+      },
+      {
+        id: "updated",
+        header: "Updated",
+        sortType: "string",
+        cell: (info: any) => formatDate(info.row.original.updated),
+      },
+      {
+        id: "status",
+        header: "Status",
+        sortType: "string",
+        cell: (info: any) => (
+          <Combobox
+            options={statusOptions}
+            value={info.row.original.status}
+            onChange={(option) => {
+              if (option?.value) {
+                handleStatusChange(
+                  info.row.original.id,
+                  option.value as Status,
+                );
+              }
+            }}
+          />
+        ),
+      },
+      {
+        id: "owner",
+        header: "Owner",
+        sortType: (rowA: any, rowB: any, columnId: string) => {
+          const valA = rowA.values[columnId] ?? "";
+          const valB = rowB.values[columnId] ?? "";
+          return valA.localeCompare(valB);
+        },
+        cell: (info: any) => (
+          <Combobox
+            options={ownerOptions}
+            value={info.row.original.owner ?? ""}
+            placeholder="Unassigned"
+            isClearable
+            onChange={(option) =>
+              handleOwnerChange(
+                info.row.original.id,
+                option?.value ? option.value : null,
+              )
+            }
+          />
+        ),
+      },
+      {
+        id: "actions",
+        header: "",
+        disableSortBy: true,
+        cell: (info: any) => (
+          <LinkButton
+            variant="secondary"
+            href={prefixRoute(`${ROUTES.Incidents}/${info.row.original.id}`)}
+            icon="angle-right"
+            iconPlacement="right"
+          >
+            View
+          </LinkButton>
+        ),
+      },
+    ],
+    [users],
+  );
 
   return (
     <PluginPage>
       <InteractiveTable
-        columns={[
-          {
-            id: "id",
-            header: "ID",
-            cell: (info) => (
-              <TextLink
-                href={prefixRoute(
-                  `${ROUTES.Incidents}/${info.row.original.id}`,
-                )}
-              >
-                {info.row.original.id}
-              </TextLink>
-            ),
-          },
-          { id: "title", header: "Title" },
-          { id: "severity", header: "Severity" },
-          { id: "alert_count", header: "Alerts" },
-          { id: "entity_count", header: "Entities" },
-          {
-            id: "created",
-            header: "Created",
-            cell: (info) => formatDate(info.row.original.created),
-          },
-          {
-            id: "updated",
-            header: "Updated",
-            cell: (info) => formatDate(info.row.original.updated),
-          },
-          {
-            id: "status",
-            header: "Status",
-            cell: (info) => (
-              <Combobox
-                options={statusOptions}
-                value={info.row.original.status}
-                onChange={(option) => {
-                  if (option?.value) {
-                    handleStatusChange(
-                      info.row.original.id,
-                      option.value as Status,
-                    );
-                  }
-                }}
-              />
-            ),
-          },
-          {
-            id: "owner",
-            header: "Owner",
-            cell: (info) => (
-              <Combobox
-                options={ownerOptions}
-                value={info.row.original.owner ?? ""}
-                placeholder="Unassigned"
-                isClearable
-                onChange={(option) =>
-                  handleOwnerChange(
-                    info.row.original.id,
-                    option?.value ? option.value : null,
-                  )
-                }
-              />
-            ),
-          },
-        ]}
+        columns={columns}
         data={incidents}
         getRowId={(r) => r.id.toString()}
         pageSize={0}
@@ -133,16 +171,5 @@ function Incidents() {
     </PluginPage>
   );
 }
-
-const formatDate = (dateString: string) => {
-  if (!dateString) return "-";
-  return new Date(dateString).toLocaleString(undefined, {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-};
 
 export default Incidents;
