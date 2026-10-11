@@ -1,41 +1,99 @@
 import React, { useEffect, useState } from "react";
-import { PluginPage, getBackendSrv } from "@grafana/runtime";
+import { PluginPage } from "@grafana/runtime";
 import { useParams } from "react-router-dom";
-import { useStyles2, TextArea, Card, Badge } from "@grafana/ui";
+import { useStyles2, TextArea, Card, Badge, Combobox } from "@grafana/ui";
 import { css } from "@emotion/css";
 import { GrafanaTheme2 } from "@grafana/data";
-import { IncidentResponse } from "types";
+import { IncidentResponse, Status } from "types";
+import { getSeverityColor } from "utils/severityColors";
+import { STATUS_OPTIONS } from "../constants";
+import {
+  getIncidentById,
+  updateIncidentStatus,
+  updateIncidentOwner,
+} from "../services/incidentService";
+import { useUsers } from "../hooks/useUsers";
 
 function Incident() {
   const { id } = useParams<{ id: string }>();
   const [incident, setIncidentRes] = useState<IncidentResponse | null>(null);
   const [notes, setNotes] = useState<string>("");
+  const { ownerOptions } = useUsers();
   const styles = useStyles2(getStyles);
 
   useEffect(() => {
     if (!id) return;
 
-    getBackendSrv()
-      .get<IncidentResponse>(
-        `/api/plugins/sergioferreira-vigilante-app/resources/incidents/${id}`,
-      )
-      .then((data) => {
-        setIncidentRes(data);
-        setNotes(data.notes || "");
-      });
+    getIncidentById(id).then((data) => {
+      setIncidentRes(data);
+      setNotes(data.notes || "");
+    });
   }, [id]);
 
   if (!incident) {
     return null;
   }
 
-  const pageNav = {
-    text: incident.title || "Incident",
-    subTitle: `#${incident.id} • ${incident.severity} • ${incident.status}`,
+  const handleStatusChange = async (newStatus: Status) => {
+    await updateIncidentStatus(incident.id, newStatus);
+    setIncidentRes((prev) => (prev ? { ...prev, status: newStatus } : prev));
   };
 
+  const handleOwnerChange = async (newOwner: string | null) => {
+    await updateIncidentOwner(incident.id, newOwner);
+    setIncidentRes((prev) => (prev ? { ...prev, owner: newOwner } : prev));
+  };
+
+  const pageNav = {
+    text: incident.title || "Incident",
+  };
+
+  const subTitle = (
+    <div className={styles.subTitleWrapper}>
+      <span>#{incident.id}</span>
+      <span>•</span>
+      <Badge
+        color={getSeverityColor(incident.severity)}
+        text={incident.severity}
+      />
+    </div>
+  );
+
+  const actions = (
+    <div className={styles.headerActions}>
+      <div className={styles.actionItem}>
+        <span>Status:</span>
+        <div className={styles.comboboxWrapper}>
+          <Combobox
+            options={STATUS_OPTIONS}
+            value={incident.status}
+            onChange={(option) => {
+              if (option?.value) {
+                handleStatusChange(option.value as Status);
+              }
+            }}
+          />
+        </div>
+      </div>
+      <div className={styles.actionItem}>
+        <span>Owner:</span>
+        <div className={styles.comboboxWrapper}>
+          <Combobox
+            options={ownerOptions}
+            value={incident.owner ?? ""}
+            placeholder="Unassigned"
+            isClearable
+            onChange={(option) =>
+              handleOwnerChange(option?.value ? option.value : null)
+            }
+          />
+        </div>
+      </div>
+    </div>
+  );
+
   return (
-    <PluginPage pageNav={pageNav}>
+    <PluginPage pageNav={pageNav} subTitle={subTitle} actions={actions}>
       <div className={styles.wrapper}>
         <div className={styles.container}>
           {/* Column 1 - Alerts Section */}
@@ -100,6 +158,26 @@ function Incident() {
 export default Incident;
 
 const getStyles = (theme: GrafanaTheme2) => ({
+  subTitleWrapper: css({
+    display: "inline-flex",
+    alignItems: "center",
+    gap: theme.spacing(1),
+  }),
+  headerActions: css({
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "flex-end",
+    gap: theme.spacing(1),
+  }),
+  actionItem: css({
+    display: "flex",
+    alignItems: "center",
+    gap: theme.spacing(1.5),
+    color: theme.colors.text.secondary,
+  }),
+  comboboxWrapper: css({
+    width: "220px",
+  }),
   wrapper: css({
     position: "relative",
     height: "100%",

@@ -1,48 +1,38 @@
 import React, { useEffect, useState, useMemo } from "react";
-import { PluginPage, getBackendSrv } from "@grafana/runtime";
+import { PluginPage } from "@grafana/runtime";
 import {
   InteractiveTable,
   Combobox,
   LinkButton,
   Badge,
-  BadgeColor,
   Column,
 } from "@grafana/ui";
 import { ROUTES } from "../constants";
 import { prefixRoute } from "utils/routing";
-import { Incident, Status, UserResponse, Severity } from "types";
+import { Incident, Status } from "types";
 import { getSeverityColor } from "utils/severityColors";
 import { formatDate } from "utils/dates";
-
-const BASE_URL = "/api/plugins/sergioferreira-vigilante-app/resources";
-
-const statusOptions = [
-  { label: "New", value: Status.New },
-  { label: "Investigating", value: Status.Investigating },
-  { label: "Closed (False Positive)", value: Status.ClosedFalsePositive },
-  { label: "Closed (True Positive)", value: Status.ClosedTruePositive },
-];
+import { STATUS_OPTIONS } from "../constants";
+import {
+  getIncidents,
+  updateIncidentStatus,
+  updateIncidentOwner,
+} from "../services/incidentService";
+import { useUsers } from "../hooks/useUsers";
 
 function Incidents() {
   const [incidents, setIncidents] = useState<Incident[]>([]);
-  const [users, setUsers] = useState<UserResponse[]>([]);
+  const { ownerOptions } = useUsers();
 
   useEffect(() => {
-    getBackendSrv()
-      .get<{ incidents: Incident[] }>(`${BASE_URL}/incidents`)
-      .then((res) => setIncidents(res.incidents));
-
-    getBackendSrv().get<UserResponse[]>(`${BASE_URL}/users`).then(setUsers);
+    getIncidents().then(setIncidents);
   }, []);
 
   const handleOwnerChange = async (
     incidentId: number,
     newOwner: string | null,
   ) => {
-    await getBackendSrv().patch(`${BASE_URL}/incidents/${incidentId}/owner`, {
-      new_owner: newOwner,
-    });
-
+    await updateIncidentOwner(incidentId, newOwner);
     setIncidents((prev) =>
       prev.map((inc) =>
         inc.id === incidentId ? { ...inc, owner: newOwner } : inc,
@@ -51,21 +41,13 @@ function Incidents() {
   };
 
   const handleStatusChange = async (incidentId: number, newStatus: Status) => {
-    await getBackendSrv().patch(`${BASE_URL}/incidents/${incidentId}/status`, {
-      new_status: newStatus,
-    });
-
+    await updateIncidentStatus(incidentId, newStatus);
     setIncidents((prev) =>
       prev.map((inc) =>
         inc.id === incidentId ? { ...inc, status: newStatus } : inc,
       ),
     );
   };
-
-  const ownerOptions = users.map((u) => ({
-    label: u.name ? `${u.name} (${u.login})` : u.login,
-    value: u.login,
-  }));
 
   const columns: Array<Column<Incident>> = useMemo(
     () => [
@@ -105,7 +87,7 @@ function Incidents() {
         sortType: "string",
         cell: (info: any) => (
           <Combobox
-            options={statusOptions}
+            options={STATUS_OPTIONS}
             value={info.row.original.status}
             onChange={(option) => {
               if (option?.value) {
@@ -157,7 +139,7 @@ function Incidents() {
         ),
       },
     ],
-    [users],
+    [ownerOptions],
   );
 
   return (
