@@ -1,6 +1,10 @@
 services:
+
+  # Mandatory services: Grafana with the Vigilante plugin + PostgreSQL database
   grafana-vigilante:
-    build: .
+    build:
+      context: .
+      dockerfile: docker/grafana-vigilante/Dockerfile
     ports:
       - 3000:3000
     environment:
@@ -8,15 +12,18 @@ services:
       GF_LOG_LEVEL: error
       GF_LOG_FILTERS: plugin.sergioferreira-vigilante-app:debug
       NODE_ENV: development
-
-      # Backend
-      VIGILANTE_CONFIG_FOLDER: /etc/grafana/provisioning/vigilante_config/
+      # Plugin backend
+      VIGILANTE_CONFIG_FOLDER: /etc/vigilante/config/
       DATABASE_URL: postgres://postgres:mysecretpassword@db/vigilante
     env_file:
       .env
     depends_on:
       db:
         condition: service_healthy
+    volumes:
+      - ./docker/grafana-vigilante/grafana.ini:/etc/grafana/grafana.ini:ro
+      - ./docker/grafana-vigilante/provisioning/:/etc/grafana/provisioning/:ro
+      - ./vigilante_config/:/etc/vigilante/config/:ro
 
   db:
     image: postgres:18.6
@@ -26,22 +33,38 @@ services:
       POSTGRES_DB: vigilante
     ports:
       - 5432:5432
-    # volumes:
-    #   - postgres_data:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 2s
       timeout: 5s
       retries: 5
 
+  # Optional services
+  victoria-logs:
+    image: victoriametrics/victoria-logs:v1.53.0
+    ports:
+      - 9428:9428
+    command:
+      - "-storageDataPath=/victoria-logs-data"
+    depends_on:
+      - grafana-vigilante
 
-  dozzle:
-    image: amir20/dozzle:latest
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
-    # - dozzle_data:/data
+  vector:
+    image: timberio/vector:0.59.0-alpine
     ports:
       - 8080:8080
+    volumes:
+      - ./docker/vector/vector.yaml:/etc/vector/vector.yaml:ro
+    depends_on:
+      - victoria-logs
 
-# volumes:
-#   postgres_data:
+  log-generator:
+    build:
+      context: https://github.com/summved/log-generator.git#2cd2cabb66231e51979b94a8309c8426c306549a
+      dockerfile: Dockerfile
+    volumes:
+      - ./docker/log-generator/config.yaml:/app/config.yaml:ro
+    environment:
+      - CONFIG_PATH=/app/config.yaml
+    depends_on:
+      - vector

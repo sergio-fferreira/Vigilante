@@ -1,0 +1,6 @@
+output:
+  destination: http
+  format: json
+  http:
+    url: http://vector:8080
+    payload: ndjson

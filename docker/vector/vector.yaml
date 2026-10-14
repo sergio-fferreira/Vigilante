@@ -1,0 +1,22 @@
+sources:
+  log_generator:
+    type: http_server
+    address: "0.0.0.0:8080"
+    framing:
+      method: newline_delimited
+    decoding:
+      codec: json
+
+sinks:
+  victoria-logs:
+    inputs:
+      - log_generator
+    type: http
+    uri: http://victoria-logs:9428/insert/jsonline?_msg_field=message
+    compression: gzip
+    encoding:
+      codec: json
+    framing:
+      method: newline_delimited
+    healthcheck:
+      enabled: false
