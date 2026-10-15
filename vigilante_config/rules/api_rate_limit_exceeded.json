@@ -1,0 +1,25 @@
+{
+  "$schema": "../../backend/json_schemas/rule_schema.json",
+
+  "name": "API Rate Limit Exceeded",
+  "schedule": "0 * * * * *",
+  "severity": "Low",
+
+  "grafana_query": {
+    "from": "now-5m",
+    "to": "now",
+    "queries": [
+      {
+        "datasourceId": 1,
+        "expr": "source.name:=\"api-gateway\" AND level:=\"WARN\"| extract \"Rate limit exceeded for IP <client_ip> - <path> - Attempts: <attempt_count>/min\"| fields timestamp, source.name, client_ip, path, attempt_count| filter NOT *:\"\" | sort by (_time) desc"
+      }
+    ]
+  },
+
+  "entities": [
+    {
+      "field": "client_ip",
+      "type": "IP"
+    }
+  ]
+}

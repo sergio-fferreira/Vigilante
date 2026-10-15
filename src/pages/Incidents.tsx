@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useEffect, useState, useMemo, useCallback } from "react";
 import { PluginPage } from "@grafana/runtime";
 import {
   InteractiveTable,
@@ -22,32 +22,41 @@ import { useUsers } from "../hooks/useUsers";
 
 function Incidents() {
   const [incidents, setIncidents] = useState<Incident[]>([]);
-  const { ownerOptions } = useUsers();
+  const { ownerOptions = [] } = useUsers();
+
+  // Stabilize ownerOptions reference to prevent breaking columns useMemo
+  const stableOwnerOptions = useMemo(() => {
+    return ownerOptions;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [JSON.stringify(ownerOptions)]);
 
   useEffect(() => {
     getIncidents().then(setIncidents);
   }, []);
 
-  const handleOwnerChange = async (
-    incidentId: number,
-    newOwner: string | null,
-  ) => {
-    await updateIncidentOwner(incidentId, newOwner);
-    setIncidents((prev) =>
-      prev.map((inc) =>
-        inc.id === incidentId ? { ...inc, owner: newOwner } : inc,
-      ),
-    );
-  };
+  const handleOwnerChange = useCallback(
+    async (incidentId: number, newOwner: string | null) => {
+      await updateIncidentOwner(incidentId, newOwner);
+      setIncidents((prev) =>
+        prev.map((inc) =>
+          inc.id === incidentId ? { ...inc, owner: newOwner } : inc,
+        ),
+      );
+    },
+    [],
+  );
 
-  const handleStatusChange = async (incidentId: number, newStatus: Status) => {
-    await updateIncidentStatus(incidentId, newStatus);
-    setIncidents((prev) =>
-      prev.map((inc) =>
-        inc.id === incidentId ? { ...inc, status: newStatus } : inc,
-      ),
-    );
-  };
+  const handleStatusChange = useCallback(
+    async (incidentId: number, newStatus: Status) => {
+      await updateIncidentStatus(incidentId, newStatus);
+      setIncidents((prev) =>
+        prev.map((inc) =>
+          inc.id === incidentId ? { ...inc, status: newStatus } : inc,
+        ),
+      );
+    },
+    [],
+  );
 
   const columns: Array<Column<Incident>> = useMemo(
     () => [
@@ -110,7 +119,7 @@ function Incidents() {
         },
         cell: (info: any) => (
           <Combobox
-            options={ownerOptions}
+            options={stableOwnerOptions}
             value={info.row.original.owner ?? ""}
             placeholder="Unassigned"
             isClearable
@@ -139,7 +148,7 @@ function Incidents() {
         ),
       },
     ],
-    [ownerOptions],
+    [stableOwnerOptions, handleOwnerChange, handleStatusChange],
   );
 
   return (

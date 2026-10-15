@@ -105,11 +105,14 @@ function Incident() {
                   <Card noMargin>
                     <Card.Heading>{alert.title}</Card.Heading>
                     <Card.Meta>
-                      <span>ID: #{alert.id}</span>
+                      <span>#{alert.id}</span>
                       <span>{new Date(alert.timestamp).toLocaleString()}</span>
                     </Card.Meta>
                     <Card.Tags>
-                      <Badge text={alert.severity} color="blue" />
+                      <Badge
+                        color={getSeverityColor(alert.severity)}
+                        text={alert.severity}
+                      />
                     </Card.Tags>
                   </Card>
                 </li>
@@ -126,7 +129,7 @@ function Incident() {
                   <Card noMargin>
                     <Card.Heading>{entity.name}</Card.Heading>
                     <Card.Meta>
-                      <span>Type: {entity.type}</span>
+                      <span>{entity.type}</span>
                     </Card.Meta>
                   </Card>
                 </li>

@@ -2,6 +2,7 @@ use std::collections::HashSet;
 use std::str::FromStr;
 use std::sync::Arc;
 
+use anyhow::Context;
 use diesel::Connection;
 use tokio_cron_scheduler::{Job, JobScheduler};
 use tracing::{info, warn};
@@ -10,7 +11,6 @@ use crate::config::parse_config::FileConfiguration;
 use crate::db::database::{self, get_compatible_incidents_for_entities};
 use crate::db::models::alert::NewAlert;
 use crate::db::models::alert_entity::NewAlertEntity;
-use crate::db::models::common::Severity;
 use crate::db::models::entity::{EntityType, NewEntity};
 use crate::db::models::incident::NewIncident;
 use crate::grafana::client::GrafanaClient;
@@ -108,14 +108,13 @@ fn process_rows(
     value_table: &ValueTable,
 ) -> Result<(), anyhow::Error> {
     let alert_title = &rule_config.name;
-    let num_rows = value_table.num_rows();
 
     conn.transaction::<_, anyhow::Error, _>(|conn| {
-        for i in 0..num_rows {
+        for row in &value_table.rows {
             let mut entities = HashSet::new();
 
             for entity in &rule_config.entities {
-                let field_value = &value_table.get_value(i, &entity.field)?;
+                let field_value = row.get(&entity.field).context("Could not get value")?;
                 let field_value_str = match field_value.as_str() {
                     Some(x) => x,
                     None => &field_value.to_string(),
@@ -141,7 +140,7 @@ fn process_rows(
                 None => {
                     let new_incident = NewIncident {
                         title: alert_title,
-                        severity: Severity::High,
+                        severity: rule_config.severity.clone().into(),
                     };
 
                     database::create_incident(conn, new_incident)?
@@ -152,7 +151,7 @@ fn process_rows(
             let new_alert = NewAlert {
                 incident_id,
                 title: alert_title,
-                severity: Severity::High,
+                severity: rule_config.severity.clone().into(),
             };
 
             let alert_id = database::create_alert(conn, new_alert)?;

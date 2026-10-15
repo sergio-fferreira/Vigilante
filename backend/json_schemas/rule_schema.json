@@ -15,11 +15,15 @@
     },
     "schedule": {
       "type": "string"
+    },
+    "severity": {
+      "$ref": "#/$defs/Severity"
     }
   },
   "required": [
     "name",
     "schedule",
+    "severity",
     "grafana_query",
     "entities"
   ],
@@ -37,6 +41,15 @@
       "required": [
         "field",
         "type"
+      ]
+    },
+    "Severity": {
+      "type": "string",
+      "enum": [
+        "Informational",
+        "Low",
+        "Medium",
+        "High"
       ]
     }
   }

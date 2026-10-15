@@ -1,0 +1,29 @@
+{
+  "$schema": "../../backend/json_schemas/rule_schema.json",
+
+  "name": "Suspicious Login",
+  "schedule": "0 * * * * *",
+  "severity": "High",
+
+  "grafana_query": {
+    "from": "now-5m",
+    "to": "now",
+    "queries": [
+      {
+        "datasourceId": 1,
+        "expr": "source.name:=\"auth-service\" AND level:=\"WARN\"| extract \"Suspicious login: <username> from unusual location <location> (<client_ip>) - Risk score: <risk_score>\"| fields timestamp, source.name, username, client_ip, location, risk_score| filter NOT *:\"\" | sort by (_time) desc"
+      }
+    ]
+  },
+
+  "entities": [
+    {
+      "field": "username",
+      "type": "User"
+    },
+    {
+      "field": "client_ip",
+      "type": "IP"
+    }
+  ]
+}

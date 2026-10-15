@@ -1,12 +1,20 @@
+use enum_convert::EnumFrom;
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, diesel_derive_enum::DbEnum, Serialize)]
+use crate::config::vigilante::Severity as SeverityConfig;
+
+#[derive(Debug, diesel_derive_enum::DbEnum, Serialize, EnumFrom)]
 #[db_enum(existing_type_path = "crate::db::schema::sql_types::Severity")]
 #[db_enum(value_style = "PascalCase")]
+#[enum_from(SeverityConfig)]
 pub enum Severity {
+    #[enum_from]
     Informational,
+    #[enum_from]
     Low,
+    #[enum_from]
     Medium,
+    #[enum_from]
     High,
 }
 

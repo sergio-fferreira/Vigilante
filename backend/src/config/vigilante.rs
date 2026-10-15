@@ -20,6 +20,12 @@ structstruck::strike! {
     pub struct RuleConfig {
         pub name: String,
         pub schedule: String,
+        pub severity: pub enum Severity {
+            Informational,
+            Low,
+            Medium,
+            High,
+        },
 
         pub grafana_query: serde_json::Value,
 
