@@ -27,3 +27,13 @@ pub enum Status {
     ClosedFalsePositive,
     ClosedTruePositive,
 }
+
+diesel::allow_columns_to_appear_in_same_group_by_clause!(
+    crate::db::schema::incidents::id,
+    crate::db::schema::incidents::created,
+    crate::db::schema::incidents::updated,
+    crate::db::schema::incidents::title,
+    crate::db::schema::incidents::severity,
+    crate::db::schema::incidents::status,
+    crate::db::schema::users::login,
+);

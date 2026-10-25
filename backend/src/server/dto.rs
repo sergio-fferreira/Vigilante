@@ -4,6 +4,7 @@ use crate::{
     config::vigilante::RuleConfig,
     db::models::{
         alert::Alert,
+        comment::CommentDTO,
         common::Status,
         entity::Entity,
         incident::{Incident, IncidentSummary},
@@ -21,6 +22,8 @@ pub struct IncidentResponse {
     pub incident: Incident,
     pub alerts: Vec<Alert>,
     pub entities: Vec<Entity>,
+    pub comments: Vec<CommentDTO>,
+    pub notes: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -30,7 +33,7 @@ pub struct RulesResponse {
 
 #[derive(Deserialize)]
 pub struct SetOwnerRequest {
-    pub new_owner: Option<String>,
+    pub new_owner_id: Option<i32>,
 }
 
 #[derive(Deserialize)]

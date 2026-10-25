@@ -143,7 +143,7 @@ fn process_rows(
                         severity: rule_config.severity.clone().into(),
                     };
 
-                    database::create_incident(conn, new_incident)?
+                    database::create_incident_with_comment(conn, new_incident)?
                 }
             };
 
@@ -154,7 +154,7 @@ fn process_rows(
                 severity: rule_config.severity.clone().into(),
             };
 
-            let alert_id = database::create_alert(conn, new_alert)?;
+            let alert_id = database::create_alert_with_comment(conn, new_alert)?;
 
             // Associate entities to the alert
             for entity_id in entities {

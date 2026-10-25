@@ -21,11 +21,10 @@ pub struct Incident {
     pub title: String,
     pub severity: Severity,
     pub status: Status,
-    pub owner: Option<String>,
-    pub notes: Option<String>,
+    pub owner_id: Option<i32>,
 }
 
-#[derive(Queryable, Debug, Serialize)]
+#[derive(Queryable, Serialize)]
 pub struct IncidentSummary {
     pub id: i32,
     #[diesel(

@@ -17,6 +17,7 @@ use diesel_migrations::{
 use tracing::info;
 
 use crate::db::models::alert::Alert;
+use crate::db::models::comment::{Comment, CommentDTO, NewComment};
 use crate::db::models::common::Status;
 use crate::db::models::entity::Entity;
 use crate::db::models::incident::{Incident, IncidentSummary};
@@ -59,7 +60,7 @@ impl Database {
     }
 }
 
-pub fn create_incident(
+pub fn create_incident_with_comment(
     conn: &mut DbConnection,
     new_incident: NewIncident,
 ) -> Result<i32, anyhow::Error> {
@@ -72,20 +73,60 @@ pub fn create_incident(
 
     info!("Created incident with ID #{incident_id}");
 
+    create_comment(
+        conn,
+        NewComment {
+            body: &format!("Incident with ID #{incident_id} created"),
+            incident_id,
+            user_id: None,
+        },
+    )?;
+
     Ok(incident_id)
 }
 
-pub fn create_alert(conn: &mut DbConnection, new_alert: NewAlert) -> Result<i32, anyhow::Error> {
+pub fn create_alert_with_comment(
+    conn: &mut DbConnection,
+    new_alert: NewAlert,
+) -> Result<i32, anyhow::Error> {
     use crate::db::schema::alerts;
 
     let alert_id: i32 = diesel::insert_into(alerts::table)
-        .values(new_alert)
+        .values(&new_alert)
         .returning(alerts::id)
         .get_result(conn)?;
 
     info!("Created alert with ID #{alert_id}");
 
+    create_comment(
+        conn,
+        NewComment {
+            body: &format!(
+                "Alert with ID #{} created and associated to incident with ID #{}",
+                alert_id, new_alert.incident_id
+            ),
+            incident_id: new_alert.incident_id,
+            user_id: None,
+        },
+    )?;
+
     Ok(alert_id)
+}
+
+pub fn create_comment(
+    conn: &mut DbConnection,
+    new_comment: NewComment,
+) -> Result<i32, anyhow::Error> {
+    use crate::db::schema::comments;
+
+    let comment_id = diesel::insert_into(comments::table)
+        .values(new_comment)
+        .returning(comments::id)
+        .get_result::<i32>(conn)?;
+
+    info!("Created comment with ID #{comment_id}");
+
+    Ok(comment_id)
 }
 
 pub fn create_entity(conn: &mut DbConnection, new_entity: NewEntity) -> Result<i32, anyhow::Error> {
@@ -168,11 +209,12 @@ pub fn get_compatible_incidents_for_entities(
 pub fn get_incidents_summary(
     conn: &mut PgConnection,
 ) -> Result<Vec<IncidentSummary>, anyhow::Error> {
-    use crate::db::schema::{alerts, alerts_entities, incidents};
+    use crate::db::schema::{alerts, alerts_entities, incidents, users};
 
     let incidents_summary = incidents::table
+        .left_join(users::table)
         .left_join(alerts::table.left_join(alerts_entities::table))
-        .group_by(incidents::id)
+        .group_by((incidents::id, users::login))
         .order_by(incidents::id.asc())
         .select((
             incidents::id,
@@ -181,7 +223,7 @@ pub fn get_incidents_summary(
             incidents::title,
             incidents::severity,
             incidents::status,
-            incidents::owner,
+            users::login.nullable(),
             count(alerts::id.nullable()).aggregate_distinct(),
             count(alerts_entities::entity_id.nullable()).aggregate_distinct(),
         ))
@@ -226,15 +268,39 @@ pub fn get_entities_of_incident(
     Ok(entities)
 }
 
+pub fn get_comments_of_incident(
+    conn: &mut PgConnection,
+    incident: &Incident,
+) -> Result<Vec<CommentDTO>, anyhow::Error> {
+    use crate::db::schema::{comments, users};
+
+    let comments = comments::table
+        .filter(comments::incident_id.eq(incident.id))
+        .left_join(users::table)
+        .order_by(comments::created.asc())
+        .select((comments::created, comments::body, users::login.nullable()))
+        .get_results(conn)?;
+
+    Ok(comments)
+}
+
+pub fn get_notes_of_incident(
+    conn: &mut PgConnection,
+    incident: &Incident,
+) -> Result<Option<String>, anyhow::Error> {
+    // TODO
+    Ok(None)
+}
+
 pub fn update_incident_owner(
     conn: &mut PgConnection,
     incident_id: i32,
-    new_owner: Option<String>,
+    new_owner_id: Option<i32>,
 ) -> Result<(), anyhow::Error> {
     use crate::db::schema::incidents;
 
     diesel::update(incidents::table.find(incident_id))
-        .set(incidents::owner.eq(new_owner))
+        .set(incidents::owner_id.eq(new_owner_id))
         .execute(conn)?;
 
     Ok(())

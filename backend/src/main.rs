@@ -7,9 +7,12 @@ mod db {
     pub mod models {
         pub mod alert;
         pub mod alert_entity;
+        pub mod comment;
         pub mod common;
         pub mod entity;
         pub mod incident;
+        pub mod note;
+        pub mod user;
     }
     pub mod schema;
 }

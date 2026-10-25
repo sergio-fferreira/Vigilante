@@ -10,7 +10,7 @@ use tracing::{info, warn};
 
 use crate::{
     AppState,
-    db::database::{self, update_incident_owner, update_incident_status},
+    db::database,
     grafana::models::UserResponse,
     server::dto::{
         IncidentResponse, IncidentsResponse, RulesResponse, SetOwnerRequest, SetStatusRequest,
@@ -42,11 +42,15 @@ pub async fn get_incident(
     let incident = database::get_incident_by_id(&mut conn, incident_id)?;
     let alerts = database::get_alerts_of_incident(&mut conn, &incident)?;
     let entities = database::get_entities_of_incident(&mut conn, &incident)?;
+    let comments = database::get_comments_of_incident(&mut conn, &incident)?;
+    let notes = database::get_notes_of_incident(&mut conn, &incident)?;
 
     let response = IncidentResponse {
         incident,
         alerts,
         entities,
+        comments,
+        notes,
     };
 
     Ok(Json(response))
@@ -71,7 +75,7 @@ pub async fn set_incident_owner(
 
     let mut conn = state.database.get_connection()?;
 
-    update_incident_owner(&mut conn, incident_id, payload.new_owner)?;
+    database::update_incident_owner(&mut conn, incident_id, payload.new_owner_id)?;
 
     Ok(())
 }
@@ -93,7 +97,7 @@ pub async fn set_incident_status(
 
     let mut conn = state.database.get_connection()?;
 
-    update_incident_status(&mut conn, incident_id, payload.new_status)?;
+    database::update_incident_status(&mut conn, incident_id, payload.new_status)?;
 
     Ok(())
 }
