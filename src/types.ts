@@ -50,10 +50,12 @@ export interface IncidentResponse {
   severity: Severity;
   status: Status;
   owner: string | null;
-  notes: string | null;
 
   alerts: AlertItem[];
   entities: EntityItem[];
+
+  comments: CommentItem[];
+  notes: string | null;
 }
 
 export interface AlertItem {
@@ -68,6 +70,12 @@ export interface EntityItem {
   id: number;
   name: string;
   type: EntityType;
+}
+
+export interface CommentItem {
+  created: string;
+  body: string;
+  user: string | null;
 }
 
 // Rules page

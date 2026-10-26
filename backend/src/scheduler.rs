@@ -125,7 +125,7 @@ fn process_rows(
                     name: field_value_str,
                     type_: EntityType::from_str(entity_type)?,
                 };
-                let entity_id = database::create_entity(conn, new_entity)?;
+                let entity_id = database::get_or_create_entity(conn, new_entity)?;
 
                 entities.insert(entity_id);
             }

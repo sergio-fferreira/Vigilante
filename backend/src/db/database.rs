@@ -20,7 +20,8 @@ use crate::db::models::alert::Alert;
 use crate::db::models::comment::{Comment, CommentDTO, NewComment};
 use crate::db::models::common::Status;
 use crate::db::models::entity::Entity;
-use crate::db::models::incident::{Incident, IncidentSummary};
+use crate::db::models::incident::{Incident, IncidentDTO, IncidentSummaryDTO};
+use crate::db::models::user::NewUser;
 use crate::db::models::{
     alert::NewAlert, alert_entity::NewAlertEntity, entity::NewEntity, incident::NewIncident,
 };
@@ -58,6 +59,39 @@ impl Database {
 
         Ok(())
     }
+}
+
+pub fn get_or_create_user(
+    conn: &mut DbConnection,
+    new_user: NewUser,
+) -> Result<i32, anyhow::Error> {
+    use crate::db::schema::users;
+
+    let maybe_id: Option<i32> = diesel::insert_into(users::table)
+        .values(&new_user)
+        .on_conflict(users::login)
+        .do_nothing()
+        .returning(users::id)
+        .get_result(conn)
+        .optional()?;
+
+    let user_id = match maybe_id {
+        Some(id) => {
+            info!("Created user with ID #{id}");
+            id
+        }
+        None => {
+            let id: i32 = users::table
+                .filter(users::login.eq(&new_user.login))
+                .select(users::id)
+                .first(conn)?;
+
+            info!("Retrieved existing user with ID #{id}");
+            id
+        }
+    };
+
+    Ok(user_id)
 }
 
 pub fn create_incident_with_comment(
@@ -129,7 +163,10 @@ pub fn create_comment(
     Ok(comment_id)
 }
 
-pub fn create_entity(conn: &mut DbConnection, new_entity: NewEntity) -> Result<i32, anyhow::Error> {
+pub fn get_or_create_entity(
+    conn: &mut DbConnection,
+    new_entity: NewEntity,
+) -> Result<i32, anyhow::Error> {
     use crate::db::schema::entities;
 
     let maybe_id = diesel::insert_into(entities::table)
@@ -208,7 +245,7 @@ pub fn get_compatible_incidents_for_entities(
 
 pub fn get_incidents_summary(
     conn: &mut PgConnection,
-) -> Result<Vec<IncidentSummary>, anyhow::Error> {
+) -> Result<Vec<IncidentSummaryDTO>, anyhow::Error> {
     use crate::db::schema::{alerts, alerts_entities, incidents, users};
 
     let incidents_summary = incidents::table
@@ -235,32 +272,52 @@ pub fn get_incidents_summary(
 pub fn get_incident_by_id(
     conn: &mut PgConnection,
     incident_id: i32,
-) -> Result<Incident, anyhow::Error> {
-    use crate::db::schema::incidents;
+) -> Result<IncidentDTO, anyhow::Error> {
+    use crate::db::schema::{incidents, users};
 
-    let incident = incidents::table.find(incident_id).first(conn)?;
+    let incident = incidents::table
+        .filter(incidents::id.eq(incident_id))
+        .left_join(users::table)
+        .order_by(incidents::id.asc())
+        .select((
+            incidents::id,
+            incidents::created,
+            incidents::updated,
+            incidents::title,
+            incidents::severity,
+            incidents::status,
+            users::login.nullable(),
+        ))
+        .first(conn)?;
 
     Ok(incident)
 }
 
 pub fn get_alerts_of_incident(
     conn: &mut PgConnection,
-    incident: &Incident,
+    incident_id: i32,
 ) -> Result<Vec<Alert>, anyhow::Error> {
-    let alerts = Alert::belonging_to(incident).get_results(conn)?;
+    use crate::db::schema::{alerts, incidents};
+
+    let alerts = alerts::table
+        .left_join(incidents::table)
+        .filter(incidents::id.eq(incident_id))
+        .order_by(alerts::timestamp.asc())
+        .select(Alert::as_select())
+        .get_results(conn)?;
 
     Ok(alerts)
 }
 
 pub fn get_entities_of_incident(
     conn: &mut PgConnection,
-    incident: &Incident,
+    incident_id: i32,
 ) -> Result<Vec<Entity>, anyhow::Error> {
     use crate::db::schema::{alerts, alerts_entities, entities};
 
     let entities = entities::table
+        .filter(alerts::incident_id.eq(incident_id))
         .inner_join(alerts_entities::table.inner_join(alerts::table))
-        .filter(alerts::incident_id.eq(incident.id))
         .distinct()
         .select(Entity::as_select())
         .get_results(conn)?;
@@ -270,12 +327,12 @@ pub fn get_entities_of_incident(
 
 pub fn get_comments_of_incident(
     conn: &mut PgConnection,
-    incident: &Incident,
+    incident_id: i32,
 ) -> Result<Vec<CommentDTO>, anyhow::Error> {
     use crate::db::schema::{comments, users};
 
     let comments = comments::table
-        .filter(comments::incident_id.eq(incident.id))
+        .filter(comments::incident_id.eq(incident_id))
         .left_join(users::table)
         .order_by(comments::created.asc())
         .select((comments::created, comments::body, users::login.nullable()))
@@ -286,7 +343,7 @@ pub fn get_comments_of_incident(
 
 pub fn get_notes_of_incident(
     conn: &mut PgConnection,
-    incident: &Incident,
+    incident_id: i32,
 ) -> Result<Option<String>, anyhow::Error> {
     // TODO
     Ok(None)

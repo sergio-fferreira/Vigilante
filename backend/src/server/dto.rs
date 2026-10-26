@@ -7,19 +7,19 @@ use crate::{
         comment::CommentDTO,
         common::Status,
         entity::Entity,
-        incident::{Incident, IncidentSummary},
+        incident::{IncidentDTO, IncidentSummaryDTO},
     },
 };
 
 #[derive(Serialize)]
 pub struct IncidentsResponse {
-    pub incidents: Vec<IncidentSummary>,
+    pub incidents: Vec<IncidentSummaryDTO>,
 }
 
 #[derive(Serialize)]
 pub struct IncidentResponse {
     #[serde(flatten)]
-    pub incident: Incident,
+    pub incident: IncidentDTO,
     pub alerts: Vec<Alert>,
     pub entities: Vec<Entity>,
     pub comments: Vec<CommentDTO>,
@@ -33,7 +33,7 @@ pub struct RulesResponse {
 
 #[derive(Deserialize)]
 pub struct SetOwnerRequest {
-    pub new_owner_id: Option<i32>,
+    pub new_owner: Option<String>,
 }
 
 #[derive(Deserialize)]

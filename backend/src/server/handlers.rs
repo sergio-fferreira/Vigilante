@@ -10,7 +10,7 @@ use tracing::{info, warn};
 
 use crate::{
     AppState,
-    db::database,
+    db::{database, models::user::NewUser},
     grafana::models::UserResponse,
     server::dto::{
         IncidentResponse, IncidentsResponse, RulesResponse, SetOwnerRequest, SetStatusRequest,
@@ -40,10 +40,10 @@ pub async fn get_incident(
     let mut conn = state.database.get_connection()?;
 
     let incident = database::get_incident_by_id(&mut conn, incident_id)?;
-    let alerts = database::get_alerts_of_incident(&mut conn, &incident)?;
-    let entities = database::get_entities_of_incident(&mut conn, &incident)?;
-    let comments = database::get_comments_of_incident(&mut conn, &incident)?;
-    let notes = database::get_notes_of_incident(&mut conn, &incident)?;
+    let alerts = database::get_alerts_of_incident(&mut conn, incident_id)?;
+    let entities = database::get_entities_of_incident(&mut conn, incident_id)?;
+    let comments = database::get_comments_of_incident(&mut conn, incident_id)?;
+    let notes = database::get_notes_of_incident(&mut conn, incident_id)?;
 
     let response = IncidentResponse {
         incident,
@@ -73,9 +73,21 @@ pub async fn set_incident_owner(
 ) -> Result<(), AppError> {
     info!("Received set_incident_owner request");
 
+    // TODO check if the owner is valid
+
     let mut conn = state.database.get_connection()?;
 
-    database::update_incident_owner(&mut conn, incident_id, payload.new_owner_id)?;
+    let user_id = match payload.new_owner {
+        Some(new_owner) => {
+            let new_user = NewUser { login: &new_owner };
+            let new_user_id = database::get_or_create_user(&mut conn, new_user)?;
+
+            Some(new_user_id)
+        }
+        None => None,
+    };
+
+    database::update_incident_owner(&mut conn, incident_id, user_id)?;
 
     Ok(())
 }
