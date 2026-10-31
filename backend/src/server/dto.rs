@@ -40,3 +40,8 @@ pub struct SetOwnerRequest {
 pub struct SetStatusRequest {
     pub new_status: Status,
 }
+
+#[derive(Deserialize)]
+pub struct AddComment {
+    pub comment: String,
+}

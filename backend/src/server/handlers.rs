@@ -1,19 +1,28 @@
 use axum::{
-    Json,
+    Extension, Json,
     extract::{Path, State},
     response::{IntoResponse, Response},
 };
+use grafana_plugin_sdk::backend::{AppInstanceSettings, PluginContext};
 use http::StatusCode;
+use serde_json::Value;
 use tracing::{info, warn};
 
-//type MyPluginContext = PluginContext<AppInstanceSettings<Value, Value>>;
+type MyPluginContext = PluginContext<AppInstanceSettings<Value, Value>>;
 
 use crate::{
     AppState,
-    db::{database, models::user::NewUser},
+    db::{
+        database,
+        models::{
+            comment::{CommentDTO, NewComment},
+            user::NewUser,
+        },
+    },
     grafana::models::UserResponse,
     server::dto::{
-        IncidentResponse, IncidentsResponse, RulesResponse, SetOwnerRequest, SetStatusRequest,
+        AddComment, IncidentResponse, IncidentsResponse, RulesResponse, SetOwnerRequest,
+        SetStatusRequest,
     },
 };
 
@@ -112,6 +121,33 @@ pub async fn set_incident_status(
     database::update_incident_status(&mut conn, incident_id, payload.new_status)?;
 
     Ok(())
+}
+
+pub async fn add_comment_to_incident(
+    Path(incident_id): Path<i32>,
+    State(state): State<AppState>,
+    Extension(context): Extension<MyPluginContext>,
+    Json(payload): Json<AddComment>,
+) -> Result<Json<CommentDTO>, AppError> {
+    info!("Received add_comment_to_incident request");
+
+    let mut conn = state.database.get_connection()?;
+
+    let new_user = NewUser {
+        login: &context.user.unwrap().login,
+    };
+    let user_id = database::get_or_create_user(&mut conn, new_user)?;
+
+    let new_comment = NewComment {
+        body: &payload.comment,
+        incident_id,
+        user_id: Some(user_id),
+    };
+    let new_comment_id = database::create_comment(&mut conn, new_comment)?;
+
+    let comment = database::get_comment_by_id(&mut conn, new_comment_id)?;
+
+    Ok(Json(comment))
 }
 
 // Error handling

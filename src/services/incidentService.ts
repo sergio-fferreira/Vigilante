@@ -1,6 +1,6 @@
 import { getBackendSrv } from "@grafana/runtime";
 import { BASE_URL } from "../constants";
-import { Incident, IncidentResponse, Status } from "types";
+import { CommentItem, Incident, IncidentResponse, Status } from "types";
 
 export async function getIncidents(): Promise<Incident[]> {
   const res = await getBackendSrv().get<{ incidents: Incident[] }>(
@@ -29,4 +29,13 @@ export async function updateIncidentOwner(
   return getBackendSrv().patch(`${BASE_URL}/incidents/${incidentId}/owner`, {
     new_owner: newOwner,
   });
+}
+
+export async function addComment(incidentId: number, comment: string) {
+  return getBackendSrv().post<CommentItem>(
+    `${BASE_URL}/incidents/${incidentId}/comment`,
+    {
+      comment: comment,
+    },
+  );
 }

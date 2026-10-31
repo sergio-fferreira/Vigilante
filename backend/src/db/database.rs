@@ -17,10 +17,10 @@ use diesel_migrations::{
 use tracing::info;
 
 use crate::db::models::alert::Alert;
-use crate::db::models::comment::{Comment, CommentDTO, NewComment};
+use crate::db::models::comment::{CommentDTO, NewComment};
 use crate::db::models::common::Status;
 use crate::db::models::entity::Entity;
-use crate::db::models::incident::{Incident, IncidentDTO, IncidentSummaryDTO};
+use crate::db::models::incident::{IncidentDTO, IncidentSummaryDTO};
 use crate::db::models::user::NewUser;
 use crate::db::models::{
     alert::NewAlert, alert_entity::NewAlertEntity, entity::NewEntity, incident::NewIncident,
@@ -323,6 +323,22 @@ pub fn get_entities_of_incident(
         .get_results(conn)?;
 
     Ok(entities)
+}
+
+pub fn get_comment_by_id(
+    conn: &mut PgConnection,
+    comment_id: i32,
+) -> Result<CommentDTO, anyhow::Error> {
+    use crate::db::schema::{comments, users};
+
+    let comment = comments::table
+        .filter(comments::id.eq(comment_id))
+        .left_join(users::table)
+        .order_by(comments::created.asc())
+        .select((comments::created, comments::body, users::login.nullable()))
+        .get_result(conn)?;
+
+    Ok(comment)
 }
 
 pub fn get_comments_of_incident(

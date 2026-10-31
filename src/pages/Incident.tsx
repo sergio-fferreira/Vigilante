@@ -20,6 +20,7 @@ import {
   getIncidentById,
   updateIncidentStatus,
   updateIncidentOwner,
+  addComment,
 } from "../services/incidentService";
 import { useUsers } from "../hooks/useUsers";
 import { formatDate } from "utils/dates";
@@ -58,20 +59,14 @@ function Incident() {
   const handleAddComment = async () => {
     if (!newComment.trim()) return;
 
-    const commentObj = {
-      user: "Current User",
-      created: new Date().toISOString(),
-      body: newComment,
-    };
+    const addedComment = await addComment(incident.id, newComment);
 
     setIncidentRes((prev) =>
       prev
-        ? {
-            ...prev,
-            comments: [...prev.comments, commentObj],
-          }
+        ? { ...prev, comments: [...(prev.comments || []), addedComment] }
         : prev,
     );
+
     setNewComment("");
   };
 

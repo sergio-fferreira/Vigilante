@@ -36,7 +36,7 @@ use axum::{
     Router,
     body::{Body, to_bytes},
     http::Response,
-    routing::{get, patch},
+    routing::{get, patch, post},
 };
 use bytes::Bytes;
 use grafana_plugin_sdk::{backend, prelude::*};
@@ -50,8 +50,8 @@ use crate::{
     logging::init_logging,
     scheduler::Scheduler,
     server::handlers::{
-        get_incident, get_incidents_summary, get_possible_users, get_rules, set_incident_owner,
-        set_incident_status,
+        add_comment_to_incident, get_incident, get_incidents_summary, get_possible_users,
+        get_rules, set_incident_owner, set_incident_status,
     },
 };
 
@@ -106,10 +106,9 @@ impl backend::ResourceService for Plugin {
     ) -> Result<(Self::InitialResponse, Self::Stream), Self::Error> {
         let mut router = self.router.clone();
 
-        //let plugin_context = r.plugin_context;
-        let request = r.request.map(Body::from);
-
-        //request.extensions_mut().insert(plugin_context);
+        let plugin_context = r.plugin_context;
+        let mut request = r.request.map(Body::from);
+        request.extensions_mut().insert(plugin_context);
 
         let response = router.call(request).await.map_err(anyhow::Error::from)?;
 
@@ -160,6 +159,7 @@ async fn plugin() -> Plugin {
         .route("/incidents/{id}", get(get_incident))
         .route("/incidents/{id}/owner", patch(set_incident_owner))
         .route("/incidents/{id}/status", patch(set_incident_status))
+        .route("/incidents/{id}/comment", post(add_comment_to_incident))
         .route("/rules", get(get_rules))
         .route("/users", get(get_possible_users))
         .with_state(app_state);
