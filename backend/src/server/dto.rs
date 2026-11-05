@@ -45,3 +45,8 @@ pub struct SetStatusRequest {
 pub struct AddComment {
     pub comment: String,
 }
+
+#[derive(Deserialize)]
+pub struct AddNotes {
+    pub notes: String,
+}

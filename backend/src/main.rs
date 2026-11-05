@@ -51,7 +51,7 @@ use crate::{
     scheduler::Scheduler,
     server::handlers::{
         add_comment_to_incident, get_incident, get_incidents_summary, get_possible_users,
-        get_rules, set_incident_owner, set_incident_status,
+        get_rules, set_incident_owner, set_incident_status, update_note_of_incident,
     },
 };
 
@@ -160,6 +160,7 @@ async fn plugin() -> Plugin {
         .route("/incidents/{id}/owner", patch(set_incident_owner))
         .route("/incidents/{id}/status", patch(set_incident_status))
         .route("/incidents/{id}/comment", post(add_comment_to_incident))
+        .route("/incidents/{id}/notes", patch(update_note_of_incident))
         .route("/rules", get(get_rules))
         .route("/users", get(get_possible_users))
         .with_state(app_state);

@@ -21,6 +21,7 @@ use crate::db::models::comment::{CommentDTO, NewComment};
 use crate::db::models::common::Status;
 use crate::db::models::entity::Entity;
 use crate::db::models::incident::{IncidentDTO, IncidentSummaryDTO};
+use crate::db::models::note::NewNote;
 use crate::db::models::user::NewUser;
 use crate::db::models::{
     alert::NewAlert, alert_entity::NewAlertEntity, entity::NewEntity, incident::NewIncident,
@@ -360,9 +361,55 @@ pub fn get_comments_of_incident(
 pub fn get_notes_of_incident(
     conn: &mut PgConnection,
     incident_id: i32,
+    user_id: i32,
 ) -> Result<Option<String>, anyhow::Error> {
-    // TODO
-    Ok(None)
+    use crate::db::schema::notes;
+
+    let notes = notes::table
+        .filter(notes::incident_id.eq(incident_id))
+        .filter(notes::user_id.eq(user_id))
+        .select(notes::body)
+        .get_result(conn)
+        .optional()?;
+
+    Ok(notes)
+}
+
+pub fn create_or_update_note(
+    conn: &mut DbConnection,
+    new_note: NewNote,
+) -> Result<i32, anyhow::Error> {
+    use crate::db::schema::notes;
+
+    let maybe_id: Option<i32> = diesel::insert_into(notes::table)
+        .values(&new_note)
+        .on_conflict(on_constraint("notes_incidentid_userid_unique"))
+        .do_nothing()
+        .returning(notes::id)
+        .get_result(conn)
+        .optional()?;
+
+    let note_id = match maybe_id {
+        Some(id) => {
+            info!("Created note with ID #{id}");
+            id
+        }
+        None => {
+            let id = diesel::update(
+                notes::table
+                    .filter(notes::incident_id.eq(new_note.incident_id))
+                    .filter(notes::user_id.eq(new_note.user_id)),
+            )
+            .set(notes::body.eq(new_note.body))
+            .returning(notes::id)
+            .get_result(conn)?;
+
+            info!("Retrieved existing note with ID #{id}");
+            id
+        }
+    };
+
+    Ok(note_id)
 }
 
 pub fn update_incident_owner(

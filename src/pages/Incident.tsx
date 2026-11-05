@@ -21,6 +21,7 @@ import {
   updateIncidentStatus,
   updateIncidentOwner,
   addComment,
+  addNote,
 } from "../services/incidentService";
 import { useUsers } from "../hooks/useUsers";
 import { formatDate } from "utils/dates";
@@ -68,6 +69,11 @@ function Incident() {
     );
 
     setNewComment("");
+  };
+
+  const handleSaveNotes = async () => {
+    await addNote(incident.id, notes);
+    setIncidentRes((prev) => (prev ? { ...prev, notes } : prev));
   };
 
   const pageNav = {
@@ -208,12 +214,17 @@ function Incident() {
           <div className={styles.notes}>
             <Divider />
             <h3>Notes</h3>
-            <TextArea
-              className={styles.textArea}
-              value={notes}
-              onChange={(e) => setNotes(e.currentTarget.value)}
-              placeholder="Add investigation notes..."
-            />
+            <div className={styles.notesInputContainer}>
+              <TextArea
+                className={styles.textArea}
+                value={notes}
+                onChange={(e) => setNotes(e.currentTarget.value)}
+                placeholder="Add investigation notes..."
+              />
+              <Button onClick={handleSaveNotes} variant="primary">
+                Send
+              </Button>
+            </div>
           </div>
         </div>
       </div>
@@ -326,6 +337,11 @@ const getStyles = (theme: GrafanaTheme2) => {
       gridRowStart: 3,
       gridColumnStart: 3,
       ...flexColumn(1),
+    }),
+    notesInputContainer: css({
+      display: "flex",
+      gap: theme.spacing(1),
+      flexGrow: 1,
     }),
     textArea: css({
       flexGrow: 1,

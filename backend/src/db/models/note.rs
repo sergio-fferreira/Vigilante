@@ -16,5 +16,5 @@ pub struct Note {
 pub struct NewNote<'a> {
     pub body: &'a str,
     pub incident_id: i32,
-    pub user_id: Option<i32>,
+    pub user_id: i32,
 }

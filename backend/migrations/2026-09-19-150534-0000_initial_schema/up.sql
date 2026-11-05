@@ -72,7 +72,9 @@ CREATE TABLE notes (
     body text NOT NULL,
 
     incident_id integer NOT NULL REFERENCES incidents(id),
-    user_id integer NOT NULL REFERENCES users(id)
+    user_id integer NOT NULL REFERENCES users(id),
+
+    CONSTRAINT notes_incidentid_userid_unique UNIQUE (incident_id, user_id)
 );
 
 CREATE TABLE alerts_entities (

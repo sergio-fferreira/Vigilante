@@ -16,12 +16,13 @@ use crate::{
         database,
         models::{
             comment::{CommentDTO, NewComment},
+            note::NewNote,
             user::NewUser,
         },
     },
     grafana::models::UserResponse,
     server::dto::{
-        AddComment, IncidentResponse, IncidentsResponse, RulesResponse, SetOwnerRequest,
+        AddComment, AddNotes, IncidentResponse, IncidentsResponse, RulesResponse, SetOwnerRequest,
         SetStatusRequest,
     },
 };
@@ -43,16 +44,22 @@ pub async fn get_incidents_summary(
 pub async fn get_incident(
     Path(incident_id): Path<i32>,
     State(state): State<AppState>,
+    Extension(context): Extension<MyPluginContext>,
 ) -> Result<Json<IncidentResponse>, AppError> {
     info!("Received get_incident request");
 
     let mut conn = state.database.get_connection()?;
 
+    let new_user = NewUser {
+        login: &context.user.unwrap().login,
+    };
+    let user_id = database::get_or_create_user(&mut conn, new_user)?;
+
     let incident = database::get_incident_by_id(&mut conn, incident_id)?;
     let alerts = database::get_alerts_of_incident(&mut conn, incident_id)?;
     let entities = database::get_entities_of_incident(&mut conn, incident_id)?;
     let comments = database::get_comments_of_incident(&mut conn, incident_id)?;
-    let notes = database::get_notes_of_incident(&mut conn, incident_id)?;
+    let notes = database::get_notes_of_incident(&mut conn, incident_id, user_id)?;
 
     let response = IncidentResponse {
         incident,
@@ -148,6 +155,31 @@ pub async fn add_comment_to_incident(
     let comment = database::get_comment_by_id(&mut conn, new_comment_id)?;
 
     Ok(Json(comment))
+}
+
+pub async fn update_note_of_incident(
+    Path(incident_id): Path<i32>,
+    State(state): State<AppState>,
+    Extension(context): Extension<MyPluginContext>,
+    Json(payload): Json<AddNotes>,
+) -> Result<(), AppError> {
+    info!("Received update_note_of_incident request");
+
+    let mut conn = state.database.get_connection()?;
+
+    let new_user = NewUser {
+        login: &context.user.unwrap().login,
+    };
+    let user_id = database::get_or_create_user(&mut conn, new_user)?;
+
+    let new_note = NewNote {
+        body: &payload.notes,
+        incident_id,
+        user_id,
+    };
+    database::create_or_update_note(&mut conn, new_note)?;
+
+    Ok(())
 }
 
 // Error handling

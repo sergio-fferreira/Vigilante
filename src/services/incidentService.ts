@@ -39,3 +39,9 @@ export async function addComment(incidentId: number, comment: string) {
     },
   );
 }
+
+export async function addNote(incidentId: number, notes: string) {
+  getBackendSrv().patch(`${BASE_URL}/incidents/${incidentId}/notes`, {
+    notes: notes,
+  });
+}
