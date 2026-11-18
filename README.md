@@ -62,3 +62,93 @@ flowchart LR
         postgresql[PostgreSQL]
     end
 ```
+
+## Configuration
+
+All of this configuration is exemplified by the demo.
+
+Prerequesites:
+
+- Install the Vigilante plugin on Grafana
+- Setup a PostgreSQL database
+
+Initial steps:
+
+- Since this plugin is unsigned (for now), and also forwards received configuration via environment variables, we need to inform Grafana as such. Add this section in `grafana.ini`, or use the equivalent environment variables:
+  ```ini
+  [plugins]
+  allow_loading_unsigned_plugins = sergioferreira-vigilante-app
+  forward_host_env_vars = sergioferreira-vigilante-app
+  ```
+- Set the `$VIGILANTE_CONFIG_FOLDER` environment variable to tell Vigilante where to look for its configuration files.
+
+From now on, every other configuration can be put inside the `$VIGILANTE_CONFIG_FOLDER` folder.
+The folder has the main configuration and the rules configuration files. Every configuration file can expand environment variables.
+
+The main configuration file must be put at `$VIGILANTE_CONFIG_FOLDER/vigilante_config.json`. An example can be seen at [vigilante_config.json](vigilante_config/vigilante_config.json):
+
+```json
+{
+  "$schema": "../backend/json_schemas/vigilante_schema.json",
+
+  "database_url": "${DATABASE_URL}",
+
+  // Vigilante supports Basic and Bearer authentication (but not both) for authenticating Grafana API calls
+  "grafana_auth": {
+    "basic": {
+      "username": "${GRAFANA_API_USER}",
+      "password": "${GRAFANA_API_PASS}"
+    }
+  },
+  // OR
+  "grafana_auth": {
+    "bearer": {
+      "token": "${GRAFANA_API_USER}"
+    }
+  }
+}
+```
+
+Configuration files for each alerting rule can be put at `$VIGILANTE_CONFIG_FOLDER/rules/<rule_file>.json`. An example can be seen at [brute_force_by_ip_and_user.json](vigilante_config/rules/brute_force_by_ip_and_user.json):
+
+```json
+{
+  "$schema": "../../backend/json_schemas/rule_schema.json",
+
+  // Alert name
+  "name": "Brute Force Attempt",
+
+  // Cron expression (6-field format) used by the scheduler to check alerts
+  // In this case, the scheduler will check for the alert every minute
+  "schedule": "0 * * * * *",
+
+  // Severity of the alert
+  // Can be of types: Informational, Low, Medium, High
+  "severity": "Medium",
+
+  // This dictionary will be directly queried to Grafana
+  "grafana_query": {
+    "from": "now-5m",
+    "to": "now",
+    "queries": [
+      {
+        "datasourceId": 1,
+        "expr": "source.name:=\"auth-service\" AND level:=\"WARN\" | extract \"Failed login attempt for <username> from <client_ip> - Attempts: <attempt_count>/5 - Reason: <failure_reason>\"| fields timestamp, source.name, username, client_ip, attempt_count, failure_reason| filter NOT *:\"\" | sort by (_time) desc"
+      }
+    ]
+  },
+
+  // Entity mapping
+  // Can be of types: User, Email, IP, Hostname, URL, Hash
+  "entities": [
+    {
+      "field": "username",
+      "type": "User"
+    },
+    {
+      "field": "client_ip",
+      "type": "IP"
+    }
+  ]
+}
+```
