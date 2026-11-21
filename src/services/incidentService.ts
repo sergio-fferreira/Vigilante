@@ -1,11 +1,41 @@
 import { getBackendSrv } from "@grafana/runtime";
 import { BASE_URL } from "../constants";
-import { CommentItem, Incident, IncidentResponse, Status } from "types";
+import {
+  CommentItem,
+  Incident,
+  IncidentFilters,
+  IncidentResponse,
+  Status,
+} from "types";
 
-export async function getIncidents(): Promise<Incident[]> {
+export async function getIncidents(filters?: IncidentFilters) {
+  const params: Record<string, string> = {};
+
+  if (filters?.title?.length) {
+    params.title = filters.title.join(",");
+  }
+
+  if (filters?.severity?.length) {
+    params.severity = filters.severity.join(",");
+  }
+
+  if (filters?.status?.length) {
+    params.status = filters.status.join(",");
+  }
+
+  if (filters?.owner?.length) {
+    const owners = filters.owner;
+
+    params.owner = owners.includes("")
+      ? owners.filter((owner) => owner !== "").join(",") + ","
+      : owners.join(",");
+  }
+
   const res = await getBackendSrv().get<{ incidents: Incident[] }>(
     `${BASE_URL}/incidents`,
+    params,
   );
+
   return res.incidents;
 }
 

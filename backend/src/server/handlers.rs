@@ -1,6 +1,6 @@
 use axum::{
     Extension, Json,
-    extract::{Path, State},
+    extract::{Path, Query, State},
     response::{IntoResponse, Response},
 };
 use grafana_plugin_sdk::backend::{AppInstanceSettings, PluginContext};
@@ -22,19 +22,20 @@ use crate::{
     },
     grafana::models::UserResponse,
     server::dto::{
-        AddComment, AddNotes, IncidentResponse, IncidentsResponse, RulesResponse, SetOwnerRequest,
-        SetStatusRequest,
+        AddComment, AddNotes, IncidentFilters, IncidentResponse, IncidentsResponse, RulesResponse,
+        SetOwnerRequest, SetStatusRequest,
     },
 };
 
 pub async fn get_incidents_summary(
+    Query(filters): Query<IncidentFilters>,
     State(state): State<AppState>,
 ) -> Result<Json<IncidentsResponse>, AppError> {
     info!("Received get_incidents request");
 
     let mut conn = state.database.get_connection()?;
 
-    let incidents = database::get_incidents_summary(&mut conn)?;
+    let incidents = database::get_incidents_summary(&mut conn, filters)?;
 
     let response = IncidentsResponse { incidents };
 

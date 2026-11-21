@@ -1,15 +1,34 @@
-use serde::{Deserialize, Serialize};
+use std::collections::HashSet;
 
+use serde::{Deserialize, Serialize};
+use serde_with::StringWithSeparator;
+use serde_with::formats::CommaSeparator;
+use serde_with::serde_as;
+
+use crate::utils::owner_filter::OwnerFilter;
 use crate::{
     config::vigilante::RuleConfig,
     db::models::{
         alert::Alert,
         comment::CommentDTO,
-        common::Status,
+        common::{Severity, Status},
         entity::Entity,
         incident::{IncidentDTO, IncidentSummaryDTO},
     },
 };
+
+#[serde_as]
+#[derive(Deserialize, Debug)]
+pub struct IncidentFilters {
+    #[serde_as(as = "Option<StringWithSeparator<CommaSeparator, String>>")]
+    pub title: Option<HashSet<String>>,
+    #[serde_as(as = "Option<StringWithSeparator<CommaSeparator, Severity>>")]
+    pub severity: Option<HashSet<Severity>>,
+    #[serde_as(as = "Option<StringWithSeparator<CommaSeparator, Status>>")]
+    pub status: Option<HashSet<Status>>,
+    #[serde_as(as = "Option<StringWithSeparator<CommaSeparator, OwnerFilter>>")]
+    pub owner: Option<HashSet<OwnerFilter>>,
+}
 
 #[derive(Serialize)]
 pub struct IncidentsResponse {

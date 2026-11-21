@@ -27,6 +27,7 @@ mod grafana {
 mod logging;
 mod scheduler;
 mod utils {
+    pub mod owner_filter;
     pub mod value_table;
 }
 

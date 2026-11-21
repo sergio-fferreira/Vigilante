@@ -27,6 +27,7 @@ use crate::db::models::{
     alert::NewAlert, alert_entity::NewAlertEntity, entity::NewEntity, incident::NewIncident,
 };
 use crate::logging::TracingWriter;
+use crate::server::dto::IncidentFilters;
 
 pub type DbPool = Pool<ConnectionManager<PgConnection>>;
 pub type DbConnection = PooledConnection<ConnectionManager<PgConnection>>;
@@ -246,10 +247,11 @@ pub fn get_compatible_incidents_for_entities(
 
 pub fn get_incidents_summary(
     conn: &mut PgConnection,
+    filters: IncidentFilters,
 ) -> Result<Vec<IncidentSummaryDTO>, anyhow::Error> {
     use crate::db::schema::{alerts, alerts_entities, incidents, users};
 
-    let incidents_summary = incidents::table
+    let mut query = incidents::table
         .left_join(users::table)
         .left_join(alerts::table.left_join(alerts_entities::table))
         .group_by((incidents::id, users::login))
@@ -265,7 +267,50 @@ pub fn get_incidents_summary(
             count(alerts::id.nullable()).aggregate_distinct(),
             count(alerts_entities::entity_id.nullable()).aggregate_distinct(),
         ))
-        .get_results(conn)?;
+        .into_boxed();
+
+    if let Some(titles) = filters.title {
+        //TODO filter for multiple titles
+        let first = titles.iter().next().cloned().unwrap();
+        query = query.filter(incidents::title.ilike(format!("%{}%", first)));
+    }
+
+    if let Some(severities) = filters.severity {
+        query = query.filter(incidents::severity.eq_any(severities));
+    }
+
+    if let Some(statuses) = filters.status {
+        query = query.filter(incidents::status.eq_any(statuses));
+    }
+
+    if let Some(owners) = filters.owner {
+        let mut values = Vec::new();
+        let mut include_unassigned = false;
+
+        for owner in owners {
+            match owner.into_value() {
+                Some(value) => values.push(value),
+                None => include_unassigned = true,
+            }
+        }
+
+        match (values.is_empty(), include_unassigned) {
+            (false, true) => {
+                query = query.filter(users::login.eq_any(values).or(users::login.is_null()));
+            }
+            (false, false) => {
+                query = query.filter(users::login.eq_any(values));
+            }
+            (true, true) => {
+                query = query.filter(users::login.is_null());
+            }
+            (true, false) => {
+                query = query.filter(diesel::dsl::sql::<diesel::sql_types::Bool>("FALSE"));
+            }
+        }
+    }
+
+    let incidents_summary = query.get_results(conn)?;
 
     Ok(incidents_summary)
 }

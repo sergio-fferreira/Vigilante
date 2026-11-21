@@ -2,15 +2,15 @@ type: folder
 model: folder
 id: fl_ENbrpdVmws
 createdAt: 2026-09-27T11:16:36.664847798
-updatedAt: 2026-09-27T11:16:36.664849038
+updatedAt: 2026-11-21T15:31:29.921345854
 workspaceId: wk_LLDUdCR5D3
-folderId: null
+folderId: fl_Y4oXNKg3be
 authentication: {}
 authenticationType: null
 description: ''
 headers: []
 name: Vigilante
-sortPriority: -1790507796664.0
+sortPriority: 0.0
 settingSendCookies:
   enabled: false
   value: true

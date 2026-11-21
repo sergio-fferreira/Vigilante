@@ -2,7 +2,7 @@ type: http_request
 model: http_request
 id: rq_NsSJ2do9bT
 createdAt: 2026-10-03T22:48:50.091254852
-updatedAt: 2026-10-03T22:58:54.576970975
+updatedAt: 2026-11-21T18:17:01.183135660
 workspaceId: wk_LLDUdCR5D3
 folderId: fl_ENbrpdVmws
 authentication: {}
@@ -15,7 +15,27 @@ method: GET
 name: Get incidents
 sortPriority: 1000.0
 url: http://localhost:3000/api/plugins/sergioferreira-vigilante-app/resources/incidents
-urlParameters: []
+urlParameters:
+- enabled: false
+  name: title
+  value: ogi
+  id: cDvXv0veSz
+- enabled: false
+  name: severity
+  value: High
+  id: dW54kTwzmS
+- enabled: false
+  name: status
+  value: ClosedTruePositive
+  id: Iyd5d34Ig3
+- enabled: false
+  name: owner
+  value: ','
+  id: cQ6Z6CXQ9Y
+- enabled: true
+  name: ''
+  value: ''
+  id: XY73eeVNF2
 settingSendCookies:
   enabled: false
   value: true

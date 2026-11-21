@@ -87,7 +87,7 @@ The folder has the main configuration and the rules configuration files. Every c
 
 The main configuration file must be put at `$VIGILANTE_CONFIG_FOLDER/vigilante_config.json`. An example can be seen at [vigilante_config.json](vigilante_config/vigilante_config.json):
 
-```json
+```jsonc
 {
   "$schema": "../backend/json_schemas/vigilante_schema.json",
 
@@ -111,7 +111,7 @@ The main configuration file must be put at `$VIGILANTE_CONFIG_FOLDER/vigilante_c
 
 Configuration files for each alerting rule can be put at `$VIGILANTE_CONFIG_FOLDER/rules/<rule_file>.json`. An example can be seen at [brute_force_by_ip_and_user.json](vigilante_config/rules/brute_force_by_ip_and_user.json):
 
-```json
+```jsonc
 {
   "$schema": "../../backend/json_schemas/rule_schema.json",
 

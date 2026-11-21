@@ -1,0 +1,36 @@
+type: folder
+model: folder
+id: fl_Y4oXNKg3be
+createdAt: 2026-11-21T15:31:18.992167860
+updatedAt: 2026-11-21T15:31:50.152942814
+workspaceId: wk_LLDUdCR5D3
+folderId: null
+authentication:
+  password: admin1234
+  username: admin1234
+authenticationType: basic
+description: ''
+headers: []
+name: Grafana API
+sortPriority: 0.0
+settingSendCookies:
+  enabled: false
+  value: true
+settingStoreCookies:
+  enabled: false
+  value: true
+settingValidateCertificates:
+  enabled: false
+  value: true
+settingFollowRedirects:
+  enabled: false
+  value: true
+settingRequestTimeout:
+  enabled: false
+  value: 0
+settingRequestMessageSize:
+  enabled: false
+  value: 67108864
+settingHttpVersion:
+  enabled: false
+  value: auto

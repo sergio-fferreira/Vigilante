@@ -23,6 +23,13 @@ export enum EntityType {
 
 // Incidents page
 
+export interface IncidentFilters {
+  title?: string[];
+  severity?: string[];
+  status?: string[];
+  owner?: string[];
+}
+
 export interface Incident {
   id: number;
   created: string;

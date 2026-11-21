@@ -1,9 +1,12 @@
 use enum_convert::EnumFrom;
 use serde::{Deserialize, Serialize};
+use strum::EnumString;
 
 use crate::config::vigilante::Severity as SeverityConfig;
 
-#[derive(Debug, diesel_derive_enum::DbEnum, Serialize, EnumFrom)]
+#[derive(
+    Debug, diesel_derive_enum::DbEnum, EnumString, Serialize, EnumFrom, Hash, Eq, PartialEq,
+)]
 #[db_enum(existing_type_path = "crate::db::schema::sql_types::Severity")]
 #[db_enum(value_style = "PascalCase")]
 #[enum_from(SeverityConfig)]
@@ -18,7 +21,9 @@ pub enum Severity {
     High,
 }
 
-#[derive(Debug, diesel_derive_enum::DbEnum, Serialize, Deserialize)]
+#[derive(
+    Debug, diesel_derive_enum::DbEnum, EnumString, Serialize, Deserialize, Hash, Eq, PartialEq,
+)]
 #[db_enum(existing_type_path = "crate::db::schema::sql_types::Status")]
 #[db_enum(value_style = "PascalCase")]
 pub enum Status {
