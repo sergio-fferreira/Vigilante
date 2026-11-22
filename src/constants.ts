@@ -1,5 +1,5 @@
 import pluginJson from "./plugin.json";
-import { Status } from "types";
+import { Severity, Status } from "types";
 
 export const PLUGIN_ID = pluginJson.id;
 export const PLUGIN_BASE_URL = `/a/${pluginJson.id}`;
@@ -10,6 +10,13 @@ export enum ROUTES {
 }
 
 export const BASE_URL = "/api/plugins/sergioferreira-vigilante-app/resources";
+
+export const SEVERITY_OPTIONS = [
+  { label: "High", value: Severity.High },
+  { label: "Medium", value: Severity.Medium },
+  { label: "Low", value: Severity.Low },
+  { label: "Informational", value: Severity.Informational },
+];
 
 export const STATUS_OPTIONS = [
   { label: "New", value: Status.New },

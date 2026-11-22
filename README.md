@@ -2,9 +2,11 @@
 
 Vigilante is a small SIEM in the form of a Grafana plugin.
 
-|     Incidents Overview      |     Incident View      |
-| :-------------------------: | :--------------------: |
-| ![](incidents_overview.png) | ![](incident_view.png) |
+> [!WARNING]
+> Vigilante was developed as a hobby project, and _probably_ should not be used in production settings currently.
+
+![Incidents Overview](images/incidents_overview.png)
+![Incident View](images/incident_view.png)
 
 ## Quickstart
 
@@ -67,10 +69,10 @@ flowchart LR
 
 All of this configuration is exemplified by the demo.
 
-Prerequesites:
+Prerequisites:
 
 - Install the Vigilante plugin on Grafana
-- Setup a PostgreSQL database
+- Set up a PostgreSQL database
 
 Initial steps:
 
@@ -103,7 +105,7 @@ The main configuration file must be put at `$VIGILANTE_CONFIG_FOLDER/vigilante_c
   // OR
   "grafana_auth": {
     "bearer": {
-      "token": "${GRAFANA_API_USER}"
+      "token": "${GRAFANA_API_TOKEN}"
     }
   }
 }
@@ -126,7 +128,7 @@ Configuration files for each alerting rule can be put at `$VIGILANTE_CONFIG_FOLD
   // Can be of types: Informational, Low, Medium, High
   "severity": "Medium",
 
-  // This dictionary will be directly queried to Grafana
+  // This query will be directly sent to Grafana API
   "grafana_query": {
     "from": "now-5m",
     "to": "now",

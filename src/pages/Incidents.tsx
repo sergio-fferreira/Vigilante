@@ -14,9 +14,9 @@ import {
 import { css } from "@emotion/css";
 import { GrafanaTheme2 } from "@grafana/data";
 
-import { ROUTES } from "../constants";
+import { ROUTES, SEVERITY_OPTIONS, STATUS_OPTIONS } from "../constants";
 import { prefixRoute } from "utils/routing";
-import { Incident, IncidentFilters, Status } from "types";
+import { Incident, IncidentFilters, Severity, Status } from "types";
 import { getSeverityColor } from "utils/severityColors";
 import { formatDate } from "utils/dates";
 
@@ -27,26 +27,6 @@ import {
 } from "../services/incidentService";
 
 import { useUsers } from "../hooks/useUsers";
-
-const SEVERITY_OPTIONS = [
-  { label: "High", value: "High" },
-  { label: "Medium", value: "Medium" },
-  { label: "Low", value: "Low" },
-  { label: "Informational", value: "Informational" },
-];
-
-const STATUS_OPTIONS: Array<{ label: string; value: Status }> = [
-  { label: "New", value: Status.New },
-  { label: "Investigating", value: Status.Investigating },
-  {
-    label: "Closed False Positive",
-    value: Status.ClosedFalsePositive,
-  },
-  {
-    label: "Closed True Positive",
-    value: Status.ClosedTruePositive,
-  },
-];
 
 const EMPTY_FILTERS: IncidentFilters = {
   title: [],
@@ -284,7 +264,7 @@ function Incidents() {
             "severity",
             options
               .map((option) => option.value)
-              .filter((value): value is string => value !== undefined),
+              .filter((value): value is Severity => value !== undefined),
           )
         }
         width={18}
@@ -322,12 +302,7 @@ function Incidents() {
         width={18}
       />
 
-      <Button
-        variant="primary"
-        onClick={handleApplyFilters}
-        icon="sync"
-        iconPlacement="right"
-      >
+      <Button variant="primary" onClick={handleApplyFilters} icon="sync">
         Update
       </Button>
     </div>
