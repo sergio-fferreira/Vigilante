@@ -16,6 +16,12 @@ To try a fully functional demo, run:
 docker compose up --build
 ```
 
+- URL: <http://localhost:3000/a/sergioferreira-vigilante-app/incidents>
+- Username: `admin1234`
+- Password: `admin1234`
+
+After one minute, incidents should begin to populate the Incidents Overview.
+
 For further explanation of how the demo works, see [Demo](#demo).
 
 ## Motivation
