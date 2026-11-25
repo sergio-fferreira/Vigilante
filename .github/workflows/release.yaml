@@ -1,0 +1,164 @@
+name: Release Vigilante Plugin
+
+on:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  build-frontend:
+    name: Build Frontend
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24.21.0"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build frontend
+        run: npm run build
+
+      - name: Upload frontend dist artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: dist/
+
+  build-backend:
+    name: Build Backend (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux_amd64
+            os: ubuntu-26.04
+            target: x86_64-unknown-linux-gnu
+            binary: sergioferreira-vigilante-app
+            output: gpx_vigilante_linux_amd64
+
+          - name: linux_arm64
+            os: ubuntu-26.04-arm
+            target: aarch64-unknown-linux-gnu
+            binary: sergioferreira-vigilante-app
+            output: gpx_vigilante_linux_arm64
+
+          # - name: darwin_amd64
+          #   os: macos-26-intel
+          #   target: x86_64-apple-darwin
+          #   binary: sergioferreira-vigilante-app
+          #   output: gpx_vigilante_darwin_amd64
+
+          - name: darwin_arm64
+            os: macos-26
+            target: aarch64-apple-darwin
+            binary: sergioferreira-vigilante-app
+            output: gpx_vigilante_darwin_arm64
+
+          - name: windows_amd64
+            os: windows-2025
+            target: x86_64-pc-windows-msvc
+            binary: sergioferreira-vigilante-app.exe
+            output: gpx_vigilante_windows_amd64.exe
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@v1
+        with:
+          toolchain: "1.99.0"
+          targets: ${{ matrix.target }}
+
+      - name: Build Backend (Cargo Native)
+        working-directory: ./backend
+        run: cargo build --release --target ${{ matrix.target }}
+
+      - name: Prepare Binary Staging
+        shell: bash
+        run: |
+          TARGET_DIR="backend/target/${{ matrix.target }}/release"
+          BINARY_PATH="$TARGET_DIR/${{ matrix.binary }}"
+
+          mkdir -p staging
+          cp "$BINARY_PATH" "staging/${{ matrix.output }}"
+          chmod +x "staging/${{ matrix.output }}" || true
+
+      - name: Upload Backend Binary Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-${{ matrix.name }}
+          path: staging/${{ matrix.output }}
+
+  package:
+    name: Package Plugin Zip
+    needs: [build-frontend, build-backend]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Frontend Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: frontend-dist
+          path: sergioferreira-vigilante-app/
+
+      - name: Download & Merge All Backend Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: backend-*
+          merge-multiple: true
+          path: sergioferreira-vigilante-app/
+
+      - name: Create Zip Archive
+        run: |
+          chmod +x sergioferreira-vigilante-app/gpx_vigilante_*
+
+          VERSION=$(node -p "require('./sergioferreira-vigilante-app/plugin.json').info.version")
+          zip -r "sergioferreira-vigilante-app-$VERSION.zip" sergioferreira-vigilante-app
+
+      - name: Upload Plugin Zip Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: plugin-archive
+          path: sergioferreira-vigilante-app-*.zip
+
+  #   validate-plugin:
+  #     name: Validate Plugin
+  #     needs: [package]
+  #     runs-on: ubuntu-latest
+  #     steps:
+  #       - name: Download Plugin Zip Artifact
+  #         uses: actions/download-artifact@v4
+  #         with:
+  #           name: plugin-archive
+  #           path: .
+  #
+  #       - name: Run Grafana Plugin Validator Action
+  #         uses: grafana/plugin-validator@v0.53.8
+  #         with:
+  #           package: sergioferreira-vigilante-app-*.zip
+
+  release:
+    name: Create GitHub Release
+    needs: [package]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download Plugin Zip Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: plugin-archive
+
+      - name: Create GitHub Release and Upload Zip
+        uses: softprops/action-gh-release@v3
+        with:
+          files: sergioferreira-vigilante-app-*.zip
+          generate_release_notes: true
